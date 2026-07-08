@@ -1,0 +1,58 @@
+import { app, protocol } from 'electron'
+import { electronApp, optimizer } from '@electron-toolkit/utils'
+import { registerAuraProtocol } from './protocols/aura'
+import { createMainWindow } from './window'
+import { registerIpc } from './ipc/router'
+import { openDb } from './services/db'
+
+// Must be called before app is ready
+protocol.registerSchemesAsPrivileged([
+  {
+    scheme: 'aura',
+    privileges: {
+      standard: true,
+      secure: true,
+      supportFetchAPI: true,
+      corsEnabled: true,
+      allowServiceWorkers: false,
+    },
+  },
+])
+
+app.whenReady().then(() => {
+  electronApp.setAppUserModelId('com.aura.browser')
+
+  app.on('browser-window-created', (_, window) => {
+    optimizer.watchWindowShortcuts(window)
+  })
+
+  // Register aura:// protocol
+  registerAuraProtocol()
+
+  // Open SQLite database
+  const db = openDb()
+
+  // Create the main frameless window + view stack
+  const { win, tabManager, overlayView } = createMainWindow()
+
+  // Register all IPC handlers
+  registerIpc(win, tabManager, overlayView, db)
+
+  app.on('activate', () => {
+    createMainWindow()
+  })
+})
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit()
+})
+
+// Security: block new window navigation from web content
+app.on('web-contents-created', (_e, contents) => {
+  contents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  contents.on('will-navigate', (event, url) => {
+    const parsed = new URL(url)
+    const safe = ['aura:', 'https:', 'http:', 'file:', 'data:', 'blob:']
+    if (!safe.includes(parsed.protocol)) event.preventDefault()
+  })
+})

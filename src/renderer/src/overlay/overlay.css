@@ -1,0 +1,14 @@
+/* overlay root overlay.css */
+.overlay-root {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  pointer-events: none;   /* default: click-through */
+  background: transparent;
+  overflow: hidden;
+}
+
+/* When capture mode is active (wheel/commandbar open), allow pointer events */
+.overlay-root.capture {
+  pointer-events: auto;
+}

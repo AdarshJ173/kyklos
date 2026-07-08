@@ -1,0 +1,142 @@
+/* overlay root */
+.overlay-root {
+  width: 100vw;
+  height: 100vh;
+  position: relative;
+  pointer-events: none;
+  background: transparent;
+}
+
+/* Command bar */
+.cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.35);
+  pointer-events: auto;
+  z-index: 900;
+}
+
+.cmd-panel {
+  position: fixed;
+  top: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(680px, 90vw);
+  z-index: 901;
+  pointer-events: auto;
+  overflow: hidden;
+}
+
+.cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+}
+
+.cmd-search-icon {
+  color: var(--color-muted);
+  flex-shrink: 0;
+}
+
+.cmd-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--color-text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  min-width: 0;
+  user-select: text;
+}
+.cmd-input::placeholder { color: var(--color-muted); }
+
+.cmd-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255,255,255,0.12);
+  border-top-color: var(--color-accent);
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  flex-shrink: 0;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+.cmd-hint {
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.10);
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 11px;
+  color: var(--color-muted);
+  font-family: var(--font-ui);
+  white-space: nowrap;
+}
+
+.cmd-results {
+  max-height: 360px;
+  overflow-y: auto;
+  padding: 6px;
+}
+
+.cmd-result {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.08s;
+}
+.cmd-result:hover,
+.cmd-result.selected {
+  background: rgba(122,162,255,0.10);
+}
+
+.cmd-result-icon {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--color-muted);
+}
+
+.cmd-result-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.cmd-result-title {
+  font-size: 13px;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cmd-result-url {
+  font-size: 11px;
+  color: var(--color-muted);
+  display: block;
+}
+
+.cmd-result-type {
+  color: var(--color-muted);
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+.cmd-footer {
+  padding: 8px 16px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+}
+.cmd-footer-hint {
+  font-size: 11px;
+  color: var(--color-muted);
+  opacity: 0.7;
+}

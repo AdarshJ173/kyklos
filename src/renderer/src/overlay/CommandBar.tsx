@@ -1,0 +1,189 @@
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { motion, AnimatePresence } from 'framer-motion'
+import { Search, Clock, Bookmark, Globe } from 'lucide-react'
+import { useUiStore } from '../stores/uiStore'
+import { useTabsStore } from '../stores/tabsStore'
+import type { SearchResult } from '../../../shared/models'
+import './commandbar.css'
+
+function useDebounce<T>(value: T, delay: number): T {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const id = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(id)
+  }, [value, delay])
+  return debounced
+}
+
+export function CommandBar() {
+  const open = useUiStore((s) => s.commandBarOpen)
+  const setOpen = useUiStore((s) => s.setCommandBarOpen)
+  const { activeId } = useTabsStore()
+
+  const [query, setQuery] = useState('')
+  const [results, setResults] = useState<SearchResult[]>([])
+  const [selectedIdx, setSelectedIdx] = useState(0)
+  const [loading, setLoading] = useState(false)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const debouncedQuery = useDebounce(query, 120)
+
+  // Focus input on open
+  useEffect(() => {
+    if (open) {
+      setQuery('')
+      setResults([])
+      setSelectedIdx(0)
+      setTimeout(() => inputRef.current?.focus(), 30)
+    }
+  }, [open])
+
+  // Search on debounced query
+  useEffect(() => {
+    if (!debouncedQuery.trim()) {
+      window.aura.history.search('').then((h) => {
+        setResults(h.map((e) => ({
+          id: e.id,
+          type: 'history' as const,
+          url: e.url,
+          title: e.title,
+          description: '',
+          faviconUrl: e.faviconUrl,
+          score: 1,
+        })).slice(0, 8))
+      })
+      return
+    }
+
+    setLoading(true)
+    window.aura.search.fuzzy(debouncedQuery).then((r) => {
+      setResults(r)
+      setSelectedIdx(0)
+    })
+    window.aura.search.semantic(debouncedQuery)
+      .then((r) => {
+        setResults(r)
+        setSelectedIdx(0)
+      })
+      .catch(() => { /* no api key */ })
+      .finally(() => setLoading(false))
+  }, [debouncedQuery])
+
+  const close = useCallback(() => {
+    setOpen(false)
+    window.aura.overlay.setCaptureMode(false)
+  }, [setOpen])
+
+  const commit = useCallback((result?: SearchResult) => {
+    const target = result ?? results[selectedIdx]
+    if (!target) {
+      if (!activeId) return
+      window.aura.tabs.navigate(activeId, query)
+      close()
+      return
+    }
+    if (target.type === 'tab') {
+      window.aura.tabs.activate(target.id)
+    } else {
+      if (activeId) window.aura.tabs.navigate(activeId, target.url)
+    }
+    close()
+  }, [results, selectedIdx, activeId, query, close])
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') { close(); return }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault()
+      setSelectedIdx((i) => Math.min(i + 1, results.length - 1))
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault()
+      setSelectedIdx((i) => Math.max(i - 1, 0))
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault()
+      commit()
+    }
+    if (e.key === 'Tab') {
+      e.preventDefault()
+      window.aura.tabs.create()
+      close()
+    }
+  }
+
+  const TypeIcon = ({ type }: { type: SearchResult['type'] }) => {
+    if (type === 'history') return <Clock size={12} />
+    if (type === 'bookmark') return <Bookmark size={12} />
+    return <Globe size={12} />
+  }
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          <motion.div
+            className="cmd-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.12 }}
+            onClick={close}
+          />
+          <motion.div
+            className="cmd-panel glass-strong"
+            initial={{ opacity: 0, y: -20, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.97 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+          >
+            <div className="cmd-input-row">
+              <Search size={16} className="cmd-search-icon" />
+              <input
+                ref={inputRef}
+                className="cmd-input"
+                placeholder="Search tabs, bookmarks, history, or type a URL…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={onKeyDown}
+                spellCheck={false}
+                autoComplete="off"
+              />
+              {loading && <div className="cmd-spinner" />}
+              <kbd className="cmd-hint">ESC to close</kbd>
+            </div>
+
+            {results.length > 0 && (
+              <div className="cmd-results">
+                {results.map((r, i) => (
+                  <div
+                    key={r.id}
+                    className={`cmd-result ${i === selectedIdx ? 'selected' : ''}`}
+                    onClick={() => commit(r)}
+                    onMouseEnter={() => setSelectedIdx(i)}
+                  >
+                    <div className="cmd-result-icon">
+                      {r.faviconUrl
+                        ? <img src={r.faviconUrl} width={14} height={14} alt="" />
+                        : <TypeIcon type={r.type} />
+                      }
+                    </div>
+                    <div className="cmd-result-text">
+                      <span className="cmd-result-title">{r.title || r.url}</span>
+                      <span className="cmd-result-url truncate">{r.url}</span>
+                    </div>
+                    <div className="cmd-result-type">
+                      <TypeIcon type={r.type} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="cmd-footer">
+              <span className="cmd-footer-hint">↑↓ navigate · Enter open · Tab new tab</span>
+            </div>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
+  )
+}

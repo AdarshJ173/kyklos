@@ -1,0 +1,34 @@
+// ============================================================
+// AURA shared constants
+// ============================================================
+
+export const AURA_SCHEME = 'aura'
+
+export const AURA_URLS = {
+  NEWTAB:    'aura://newtab/',
+  CHROME:    'aura://chrome/',
+  OVERLAY:   'aura://overlay/',
+  SETTINGS:  'aura://settings/',
+  WALLPAPER: 'aura://wallpaper/',
+} as const
+
+export const CHROME_HEIGHT    = 48
+export const HOVER_ZONE_PX    = 6
+export const WHEEL_R_INNER_0  = 60
+export const WHEEL_R_INNER_1  = 130
+export const WHEEL_R_OUTER_0  = 140
+export const WHEEL_R_OUTER_1  = 200
+export const WHEEL_DEAD_ZONE  = 40
+export const MAX_WHEEL_TABS   = 12
+
+export const DEFAULT_SETTINGS = {
+  openRouterKey:   '',
+  embeddingModel:  'openai/text-embedding-3-small',
+  chatModel:       'deepseek/deepseek-v4-0324',
+  theme:           'dark' as const,
+  wallpaper:       'mesh-1',
+  wheelKey:        'Alt',
+  newTabUrl:       'aura://newtab/',
+  adBlockEnabled:  true,
+  showHoverHint:   true,
+}

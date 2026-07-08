@@ -1,0 +1,180 @@
+import { BaseWindow, WebContentsView } from 'electron'
+import { Tab } from './Tab'
+import { CHROME_HEIGHT, AURA_URLS } from '../../shared/constants'
+import type { TabsState, TabModel } from '../../shared/models'
+import { IPC } from '../../shared/ipc-contract'
+
+type TabAction = 'close' | 'pin' | 'mute' | 'duplicate'
+
+export class TabManager {
+  readonly tabs = new Map<string, Tab>()
+  private activeId: string | null = null
+  private chromeView: WebContentsView | null = null
+  private overlayView: WebContentsView | null = null
+  private chromeRevealed = false
+
+  constructor(private readonly win: BaseWindow) {}
+
+  /** Called after chrome + overlay views are created */
+  init(chromeView: WebContentsView, overlayView: WebContentsView): void {
+    this.chromeView = chromeView
+    this.overlayView = overlayView
+  }
+
+  // ── Tab lifecycle ──────────────────────────────────────────
+
+  create(url: string = AURA_URLS.NEWTAB): Tab {
+    const tab = new Tab()
+    tab.on('update', () => this.broadcastState())
+    this.tabs.set(tab.id, tab)
+
+    // Insert tab view below chrome + overlay (just above wallpaper at index 1)
+    // chrome is N-2, overlay is N-1 from contentView children
+    const totalChildren = this.win.contentView.children.length
+    const insertIdx = Math.max(1, totalChildren - 2) // before chrome and overlay
+    this.win.contentView.addChildView(tab.view, insertIdx)
+
+    this.activate(tab.id)
+    tab.loadURL(url)
+    return tab
+  }
+
+  activate(id: string): void {
+    if (!this.tabs.has(id)) return
+    this.activeId = id
+    this.relayout()
+    this.broadcastState()
+    this.broadcastChromeState()
+  }
+
+  close(id: string): void {
+    const tab = this.tabs.get(id)
+    if (!tab) return
+
+    this.win.contentView.removeChildView(tab.view)
+    tab.destroy()
+    this.tabs.delete(id)
+
+    if (this.activeId === id) {
+      const ids = [...this.tabs.keys()]
+      this.activeId = ids[ids.length - 1] ?? null
+      if (!this.activeId) {
+        // Always keep at least one tab
+        this.create()
+        return
+      }
+    }
+    this.relayout()
+    this.broadcastState()
+  }
+
+  doAction(id: string, action: TabAction): void {
+    const tab = this.tabs.get(id)
+    if (!tab) return
+    switch (action) {
+      case 'close':
+        this.close(id)
+        break
+      case 'pin':
+        tab.setPinned(!tab.pinned)
+        break
+      case 'mute':
+        tab.setMuted(!tab.muted)
+        break
+      case 'duplicate': {
+        const dup = this.create(tab.url)
+        this.activate(dup.id)
+        break
+      }
+    }
+  }
+
+  navigate(id: string, url: string): void {
+    const tab = this.tabs.get(id)
+    if (!tab) return
+    // Normalize URL
+    let normalized = url.trim()
+    if (!normalized.startsWith('http') && !normalized.startsWith('aura:') && !normalized.startsWith('file:')) {
+      if (normalized.includes('.') && !normalized.includes(' ')) {
+        normalized = `https://${normalized}`
+      } else {
+        normalized = `https://www.google.com/search?q=${encodeURIComponent(normalized)}`
+      }
+    }
+    tab.loadURL(normalized)
+    this.broadcastChromeState()
+  }
+
+  getActive(): Tab | undefined {
+    return this.activeId ? this.tabs.get(this.activeId) : undefined
+  }
+
+  snapshot(): TabsState {
+    const tabsList: TabModel[] = []
+    // Pinned first, then sorted by creation time
+    for (const tab of this.tabs.values()) {
+      if (tab.pinned) tabsList.unshift(tab.toModel())
+      else tabsList.push(tab.toModel())
+    }
+    return { tabs: tabsList, activeId: this.activeId }
+  }
+
+  // ── Chrome bar reveal ──────────────────────────────────────
+
+  setChromeRevealed(revealed: boolean): void {
+    if (this.chromeRevealed === revealed) return
+    this.chromeRevealed = revealed
+    this.relayout()
+  }
+
+  // ── Layout ─────────────────────────────────────────────────
+
+  relayout(): void {
+    const [w, h] = this.win.getContentSize()
+    const chromeH = this.chromeRevealed ? CHROME_HEIGHT : 0
+    const tabY = chromeH
+    const tabH = h - chromeH
+
+    for (const [id, tab] of this.tabs) {
+      if (id === this.activeId) {
+        tab.view.setBounds({ x: 0, y: tabY, width: w, height: tabH })
+        tab.view.setVisible(true)
+      } else {
+        tab.view.setBounds({ x: 0, y: 0, width: 0, height: 0 })
+        tab.view.setVisible(false)
+      }
+    }
+
+    // Slide chrome view
+    if (this.chromeView) {
+      const chromeY = this.chromeRevealed ? 0 : -CHROME_HEIGHT
+      this.chromeView.setBounds({ x: 0, y: chromeY, width: w, height: CHROME_HEIGHT })
+    }
+  }
+
+  // ── Broadcast ──────────────────────────────────────────────
+
+  broadcastState(): void {
+    const state = this.snapshot()
+    this.chromeView?.webContents.send(IPC.TABS_STATE, state)
+    this.overlayView?.webContents.send(IPC.TABS_STATE, state)
+  }
+
+  broadcastChromeState(): void {
+    const tab = this.getActive()
+    if (!tab) return
+    const state = {
+      url: tab.url,
+      title: tab.title,
+      loading: tab.loading,
+      canGoBack: tab.canGoBack,
+      canGoForward: tab.canGoForward,
+    }
+    this.chromeView?.webContents.send(IPC.CHROME_STATE, state)
+  }
+
+  destroyAll(): void {
+    for (const tab of this.tabs.values()) tab.destroy()
+    this.tabs.clear()
+  }
+}
