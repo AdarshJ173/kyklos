@@ -55,9 +55,9 @@ export class OpenRouterClient {
         Authorization: `Bearer ${this.apiKey}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://aura-browser.app',
-        'X-Title': 'AURA Browser',
+        'X-Title': 'AURA Browser'
       },
-      body: JSON.stringify({ model, input: text }),
+      body: JSON.stringify({ model, input: text })
     })
 
     if (!res.ok) {
@@ -71,7 +71,7 @@ export class OpenRouterClient {
 
   async chat(
     messages: { role: 'user' | 'assistant' | 'system'; content: string }[],
-    model = 'deepseek/deepseek-v4-0324',
+    model = 'deepseek/deepseek-v4-0324'
   ): Promise<string> {
     if (!this.apiKey) throw new Error('OpenRouter API key not set.')
 
@@ -81,9 +81,9 @@ export class OpenRouterClient {
         Authorization: `Bearer ${this.apiKey}`,
         'Content-Type': 'application/json',
         'HTTP-Referer': 'https://aura-browser.app',
-        'X-Title': 'AURA Browser',
+        'X-Title': 'AURA Browser'
       },
-      body: JSON.stringify({ model, messages, stream: false }),
+      body: JSON.stringify({ model, messages, stream: false })
     })
 
     if (!res.ok) {

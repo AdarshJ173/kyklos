@@ -4,11 +4,7 @@ import { useEffect } from 'react'
  * Fires onEnter/onLeave when cursor crosses top threshold pixels.
  * Used by HoverHint to trigger chrome reveal.
  */
-export function useHoverEdge(
-  threshold: number,
-  onEnter: () => void,
-  onLeave: () => void,
-): void {
+export function useHoverEdge(threshold: number, onEnter: () => void, onLeave: () => void): void {
   useEffect(() => {
     let inZone = false
 

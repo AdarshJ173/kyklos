@@ -18,41 +18,45 @@ function toModel(r: RawHistory): HistoryEntry {
     title: r.title,
     faviconUrl: r.favicon_url,
     visitedAt: r.visited_at,
-    visitCount: r.visit_count,
+    visitCount: r.visit_count
   }
 }
 
 export function addHistoryEntry(
   db: Database.Database,
-  data: { url: string; title: string; faviconUrl?: string },
+  data: { url: string; title: string; faviconUrl?: string }
 ): void {
   // Skip browser-internal pages
   if (data.url.startsWith('aura:') || data.url.startsWith('about:')) return
 
   const now = Date.now()
-  const existing = db
-    .prepare('SELECT id, visit_count FROM history WHERE url = ?')
-    .get(data.url) as { id: string; visit_count: number } | undefined
+  const existing = db.prepare('SELECT id, visit_count FROM history WHERE url = ?').get(data.url) as
+    { id: string; visit_count: number } | undefined
 
   if (existing) {
     db.prepare(
-      'UPDATE history SET title = ?, favicon_url = ?, visited_at = ?, visit_count = ? WHERE id = ?',
+      'UPDATE history SET title = ?, favicon_url = ?, visited_at = ?, visit_count = ? WHERE id = ?'
     ).run(data.title, data.faviconUrl ?? '', now, existing.visit_count + 1, existing.id)
     // Sync FTS
     db.prepare(
-      "INSERT INTO history_fts(history_fts, rowid, title, url) VALUES('delete', (SELECT rowid FROM history WHERE id = ?), ?, ?)",
+      "INSERT INTO history_fts(history_fts, rowid, title, url) VALUES('delete', (SELECT rowid FROM history WHERE id = ?), ?, ?)"
     ).run(existing.id, data.title, data.url)
     db.prepare(
-      'INSERT INTO history_fts(rowid, id, title, url) VALUES((SELECT rowid FROM history WHERE id = ?), ?, ?, ?)',
+      'INSERT INTO history_fts(rowid, id, title, url) VALUES((SELECT rowid FROM history WHERE id = ?), ?, ?, ?)'
     ).run(existing.id, existing.id, data.title, data.url)
   } else {
     const id = randomUUID()
     db.prepare(
-      'INSERT INTO history (id, url, title, favicon_url, visited_at, visit_count) VALUES (?, ?, ?, ?, ?, 1)',
+      'INSERT INTO history (id, url, title, favicon_url, visited_at, visit_count) VALUES (?, ?, ?, ?, ?, 1)'
     ).run(id, data.url, data.title, data.faviconUrl ?? '', now)
-    const rowid = (db.prepare('SELECT rowid FROM history WHERE id = ?').get(id) as { rowid: number }).rowid
+    const rowid = (
+      db.prepare('SELECT rowid FROM history WHERE id = ?').get(id) as { rowid: number }
+    ).rowid
     db.prepare('INSERT INTO history_fts(rowid, id, title, url) VALUES(?, ?, ?, ?)').run(
-      rowid, id, data.title, data.url,
+      rowid,
+      id,
+      data.title,
+      data.url
     )
   }
 }
@@ -72,7 +76,7 @@ export function searchHistory(db: Database.Database, q: string, limit = 20): His
         `SELECT h.* FROM history h
          JOIN history_fts f ON h.rowid = f.rowid
          WHERE history_fts MATCH ?
-         ORDER BY h.visited_at DESC LIMIT ?`,
+         ORDER BY h.visited_at DESC LIMIT ?`
       )
       .all(`${q}*`, limit) as RawHistory[]
     return rows.map(toModel)
@@ -81,7 +85,7 @@ export function searchHistory(db: Database.Database, q: string, limit = 20): His
     const pattern = `%${q}%`
     const rows = db
       .prepare(
-        'SELECT * FROM history WHERE title LIKE ? OR url LIKE ? ORDER BY visited_at DESC LIMIT ?',
+        'SELECT * FROM history WHERE title LIKE ? OR url LIKE ? ORDER BY visited_at DESC LIMIT ?'
       )
       .all(pattern, pattern, limit) as RawHistory[]
     return rows.map(toModel)
@@ -89,5 +93,5 @@ export function searchHistory(db: Database.Database, q: string, limit = 20): His
 }
 
 export function clearHistory(db: Database.Database): void {
-  db.exec("DELETE FROM history; DELETE FROM history_fts;")
+  db.exec('DELETE FROM history; DELETE FROM history_fts;')
 }

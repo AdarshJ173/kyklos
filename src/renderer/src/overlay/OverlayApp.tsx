@@ -15,20 +15,12 @@ export default function OverlayApp() {
   const wheelOpen = useUiStore((s) => s.wheelOpen)
   const [capture, setCapture] = useState(false)
 
-  // Listen for pointer-events toggle from main process
+  // Pointer capture mode toggled from main when wheel/command bar opens
   useEffect(() => {
-    const handler = (_: unknown, active: boolean) => setCapture(active)
-    // @ts-ignore — ipcRenderer available via window.aura bridge sends
-    // We use a direct IPC approach here via an event bus
-    const { ipcRenderer } = window as any
-    if (ipcRenderer) {
-      ipcRenderer.on('overlay:pointerEvents', handler)
-      return () => ipcRenderer.removeListener('overlay:pointerEvents', handler)
+    const unsub = window.aura.overlay.onPointerEvents((active) => setCapture(active))
+    return () => {
+      unsub()
     }
-    // Fallback: listen to custom DOM events dispatched by the aura bridge
-    const domHandler = (e: Event) => setCapture((e as CustomEvent).detail)
-    window.addEventListener('overlay:pointerEvents', domHandler)
-    return () => window.removeEventListener('overlay:pointerEvents', domHandler)
   }, [])
 
   // Subscribe to command bar open/close
@@ -45,7 +37,10 @@ export default function OverlayApp() {
       }
       setCommandBarOpen(false)
     })
-    return () => { unsubOpen(); unsubClose() }
+    return () => {
+      unsubOpen()
+      unsubClose()
+    }
   }, [setCommandBarOpen, wheelOpen])
 
   // Subscribe to wheel open/close
@@ -58,7 +53,10 @@ export default function OverlayApp() {
       if (!commandBarOpen) setCapture(false)
       setWheelOpen(false)
     })
-    return () => { unsubOpen(); unsubClose() }
+    return () => {
+      unsubOpen()
+      unsubClose()
+    }
   }, [setWheelOpen, commandBarOpen])
 
   return (

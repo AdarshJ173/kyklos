@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import type { TabModel } from '../../shared/models'
+import type { TabModel } from '@shared/models'
 
 interface TabsStore {
   tabs: TabModel[]
@@ -10,5 +10,5 @@ interface TabsStore {
 export const useTabsStore = create<TabsStore>((set) => ({
   tabs: [],
   activeId: null,
-  setTabs: (tabs, activeId) => set({ tabs, activeId }),
+  setTabs: (tabs, activeId) => set({ tabs, activeId })
 }))

@@ -4,48 +4,48 @@
 
 export const IPC = {
   // Tab management
-  TABS_CREATE:      'tabs:create',
-  TABS_CLOSE:       'tabs:close',
-  TABS_ACTIVATE:    'tabs:activate',
-  TABS_ACTION:      'tabs:action',
-  TABS_NAVIGATE:    'tabs:navigate',
-  TABS_GO_BACK:     'tabs:goBack',
-  TABS_GO_FORWARD:  'tabs:goForward',
-  TABS_RELOAD:      'tabs:reload',
-  TABS_STOP:        'tabs:stop',
-  TABS_SNAPSHOT:    'tabs:snapshot',
+  TABS_CREATE: 'tabs:create',
+  TABS_CLOSE: 'tabs:close',
+  TABS_ACTIVATE: 'tabs:activate',
+  TABS_ACTION: 'tabs:action',
+  TABS_NAVIGATE: 'tabs:navigate',
+  TABS_GO_BACK: 'tabs:goBack',
+  TABS_GO_FORWARD: 'tabs:goForward',
+  TABS_RELOAD: 'tabs:reload',
+  TABS_STOP: 'tabs:stop',
+  TABS_SNAPSHOT: 'tabs:snapshot',
   // Push from main → renderer
-  TABS_STATE:       'tabs:state',
+  TABS_STATE: 'tabs:state',
 
   // Chrome bar visibility
-  CHROME_REVEAL:    'chrome:reveal',
-  CHROME_HIDE:      'chrome:hide',
+  CHROME_REVEAL: 'chrome:reveal',
+  CHROME_HIDE: 'chrome:hide',
   CHROME_FOCUS_URL: 'chrome:focusUrl',
-  CHROME_STATE:     'chrome:state',   // push: { url, loading, canBack, canFwd }
+  CHROME_STATE: 'chrome:state', // push: { url, loading, canBack, canFwd }
 
   // Radial wheel
-  WHEEL_OPEN:       'wheel:open',     // push: { x, y }
-  WHEEL_CLOSE:      'wheel:close',    // push
+  WHEEL_OPEN: 'wheel:open', // push: { x, y }
+  WHEEL_CLOSE: 'wheel:close', // push
 
   // Search
-  SEARCH_SEMANTIC:  'search:semantic',
-  SEARCH_FUZZY:     'search:fuzzy',
+  SEARCH_SEMANTIC: 'search:semantic',
+  SEARCH_FUZZY: 'search:fuzzy',
 
   // Bookmarks
-  BOOKMARKS_ADD:    'bookmarks:add',
+  BOOKMARKS_ADD: 'bookmarks:add',
   BOOKMARKS_REMOVE: 'bookmarks:remove',
-  BOOKMARKS_LIST:   'bookmarks:list',
+  BOOKMARKS_LIST: 'bookmarks:list',
 
   // History
-  HISTORY_SEARCH:   'history:search',
-  HISTORY_CLEAR:    'history:clear',
+  HISTORY_SEARCH: 'history:search',
+  HISTORY_CLEAR: 'history:clear',
 
   // Settings
-  SETTINGS_GET:     'settings:get',
-  SETTINGS_SET:     'settings:set',
+  SETTINGS_GET: 'settings:get',
+  SETTINGS_SET: 'settings:set',
 
   // Downloads
-  DOWNLOADS_LIST:   'downloads:list',
+  DOWNLOADS_LIST: 'downloads:list'
 } as const
 
-export type IpcChannel = typeof IPC[keyof typeof IPC]
+export type IpcChannel = (typeof IPC)[keyof typeof IPC]

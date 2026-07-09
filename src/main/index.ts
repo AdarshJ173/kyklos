@@ -14,9 +14,9 @@ protocol.registerSchemesAsPrivileged([
       secure: true,
       supportFetchAPI: true,
       corsEnabled: true,
-      allowServiceWorkers: false,
-    },
-  },
+      allowServiceWorkers: false
+    }
+  }
 ])
 
 app.whenReady().then(() => {
@@ -54,5 +54,11 @@ app.on('web-contents-created', (_e, contents) => {
     const parsed = new URL(url)
     const safe = ['aura:', 'https:', 'http:', 'file:', 'data:', 'blob:']
     if (!safe.includes(parsed.protocol)) event.preventDefault()
+  })
+  contents.on('console-message', (_event, level, message, line, sourceId) => {
+    console.log(`[Renderer Console] [Level ${level}] ${message} (from ${sourceId}:${line})`)
+  })
+  contents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL) => {
+    console.error(`[Renderer Load Failure] URL: ${validatedURL}, Error Code: ${errorCode}, Description: ${errorDescription}`)
   })
 })

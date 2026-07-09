@@ -23,7 +23,7 @@ export function HoverHint() {
         right: 0,
         height: `${HOVER_ZONE_PX}px`,
         zIndex: 1,
-        pointerEvents: 'auto',
+        pointerEvents: 'auto'
         // Debug: uncomment to see the zone
         // background: 'rgba(255,0,0,0.2)',
       }}

@@ -26,13 +26,13 @@ export class Tab extends EventEmitter {
     this.view = new WebContentsView({
       webPreferences: {
         session: session.fromPartition(this.partition),
-        preload: join(__dirname, '../../preload/site.js'),
+        preload: join(__dirname, '../preload/index.js'),
         contextIsolation: true,
         sandbox: true,
         nodeIntegration: false,
         webviewTag: false,
-        spellcheck: true,
-      },
+        spellcheck: true
+      }
     })
 
     this.view.setBackgroundColor('#0B0D12')
@@ -124,7 +124,7 @@ export class Tab extends EventEmitter {
       canGoBack: this.canGoBack,
       canGoForward: this.canGoForward,
       partition: this.partition,
-      createdAt: this.createdAt,
+      createdAt: this.createdAt
     }
   }
 

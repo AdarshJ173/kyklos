@@ -4,10 +4,12 @@ import {
 } from 'lucide-react'
 import { useUiStore } from '../stores/uiStore'
 import { useTabsStore } from '../stores/tabsStore'
+import { useIpcBootstrap } from '../hooks/useIpc'
 import type { ChromeState } from '../../../shared/models'
 import './chrome.css'
 
 export default function ChromeApp() {
+  useIpcBootstrap()
   const chromeState = useUiStore((s) => s.chromeState)
   const { tabs, activeId } = useTabsStore()
   const [urlInput, setUrlInput] = useState('')
@@ -21,19 +23,25 @@ export default function ChromeApp() {
 
   // Subscribe to chrome state pushes
   useEffect(() => {
-    return window.aura.chrome.onState((s: ChromeState) => {
+    const unsub = window.aura.chrome.onState((s: ChromeState) => {
       if (!focused) setUrlInput(s.url)
     })
+    return () => {
+      unsub()
+    }
   }, [focused])
 
   // Focus URL bar on Cmd+L
   useEffect(() => {
-    return window.aura.chrome.onFocusUrl(() => {
+    const unsub = window.aura.chrome.onFocusUrl(() => {
       setTimeout(() => {
         inputRef.current?.focus()
         inputRef.current?.select()
       }, 50)
     })
+    return () => {
+      unsub()
+    }
   }, [])
 
   const navigate = useCallback((url: string) => {

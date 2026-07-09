@@ -23,37 +23,35 @@ export function createMainWindow(): {
     titleBarStyle: platform === 'darwin' ? 'hiddenInset' : 'hidden',
     trafficLightPosition: platform === 'darwin' ? { x: 14, y: 16 } : undefined,
     titleBarOverlay:
-      platform === 'win32' ? { color: '#00000000', symbolColor: '#E7EAF2', height: CHROME_HEIGHT } : undefined,
+      platform === 'win32'
+        ? { color: '#00000000', symbolColor: '#E7EAF2', height: CHROME_HEIGHT }
+        : undefined,
     backgroundColor: '#00000000',
     vibrancy: platform === 'darwin' ? 'under-window' : undefined,
     visualEffectState: platform === 'darwin' ? 'active' : undefined,
-    roundedCorners: true,
+    roundedCorners: true
   })
 
-  // Windows 11 Mica — graceful degradation on Win 10
+  // Windows 11 Mica — graceful degradation on Win 10 / when package unavailable
   if (platform === 'win32') {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
-      const { setMica } = require('mica-electron')
-      setMica(win, 'dark')
-    } catch (_) {
-      /* Win 10 / unavailable — skip silently */
-    }
+    void import('mica-electron')
+      .then(({ setMica }) => setMica(win, 'dark'))
+      .catch(() => {
+        /* Win 10 or mica-electron not installed */
+      })
   }
 
-  const [w, h] = win.getContentSize()
   const preloadPath = join(__dirname, '../preload/index.js')
 
   // ── z=0: Wallpaper view ───────────────────────────────────
   const wallpaperView = new WebContentsView({
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false },
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false }
   })
   wallpaperView.setBackgroundColor('#0B0D12')
-  wallpaperView.setBounds({ x: 0, y: 0, width: w, height: h })
   if (is.dev) {
-    wallpaperView.webContents.loadURL(
-      `${process.env['ELECTRON_RENDERER_URL']}/wallpaper.html`,
-    ).catch(() => wallpaperView.webContents.loadURL(AURA_URLS.WALLPAPER))
+    wallpaperView.webContents
+      .loadURL(`${process.env['ELECTRON_RENDERER_URL']}/wallpaper.html`)
+      .catch(() => wallpaperView.webContents.loadURL(AURA_URLS.WALLPAPER))
   } else {
     wallpaperView.webContents.loadURL(AURA_URLS.WALLPAPER)
   }
@@ -68,11 +66,10 @@ export function createMainWindow(): {
       preload: preloadPath,
       contextIsolation: true,
       sandbox: true,
-      nodeIntegration: false,
-    },
+      nodeIntegration: false
+    }
   })
   chromeView.setBackgroundColor('#00000000')
-  chromeView.setBounds({ x: 0, y: -CHROME_HEIGHT, width: w, height: CHROME_HEIGHT })
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     chromeView.webContents.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/chrome.html`)
   } else {
@@ -86,11 +83,10 @@ export function createMainWindow(): {
       preload: preloadPath,
       contextIsolation: true,
       sandbox: true,
-      nodeIntegration: false,
-    },
+      nodeIntegration: false
+    }
   })
   overlayView.setBackgroundColor('#00000000')
-  overlayView.setBounds({ x: 0, y: 0, width: w, height: h })
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     overlayView.webContents.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/overlay.html`)
   } else {
@@ -106,21 +102,39 @@ export function createMainWindow(): {
   // Keyboard shortcuts (wheel, Cmd+K, Cmd+L)
   registerShortcuts(win, chromeView, overlayView, tabManager)
 
-  // Handle window resize — all views must be re-laid out manually
-  win.on('resize', () => {
+  // Relayout helper to set correct bounds when window sizes are loaded/changed
+  const relayout = () => {
     const [nw, nh] = win.getContentSize()
+    if (nw === 0 || nh === 0) return
     wallpaperView.setBounds({ x: 0, y: 0, width: nw, height: nh })
     overlayView.setBounds({ x: 0, y: 0, width: nw, height: nh })
     tabManager.relayout()
-  })
+  }
 
+  // Handle window resize — all views must be re-laid out manually
+  win.on('resize', relayout)
+
+  console.log('[Main Window] Registering show event listener and calling win.show()')
   win.on('show', () => {
+    console.log('[Main Window] show event fired')
+    relayout()
     tabManager.create(AURA_URLS.NEWTAB)
   })
 
   win.show()
+  
+  // As a fallback, trigger initialization in case show event doesn't fire as expected
+  setImmediate(() => {
+    console.log('[Main Window] Fallback initialization check')
+    if (tabManager.tabs.size === 0) {
+      console.log('[Main Window] Tab count is 0, initializing manually via fallback')
+      relayout()
+      tabManager.create(AURA_URLS.NEWTAB)
+    }
+  })
 
   win.on('closed', () => {
+    console.log('[Main Window] Window closed')
     tabManager.destroyAll()
   })
 

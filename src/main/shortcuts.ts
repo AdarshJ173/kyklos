@@ -9,7 +9,7 @@ function getCursorInWindow(win: BaseWindow): { x: number; y: number } {
   const bounds = win.getBounds()
   return {
     x: cursor.x - bounds.x,
-    y: cursor.y - bounds.y,
+    y: cursor.y - bounds.y
   }
 }
 
@@ -17,7 +17,7 @@ export function registerShortcuts(
   win: BaseWindow,
   chromeView: WebContentsView,
   overlayView: WebContentsView,
-  tabManager: TabManager,
+  tabManager: TabManager
 ): void {
   // ── Alt hold → Radial Wheel ──────────────────────────────────────────────
   // We listen on overlay webContents. Overlay CSS sets pointer-events:none by
@@ -38,11 +38,7 @@ export function registerShortcuts(
     }
 
     // Ctrl/Cmd+K → Command bar
-    if (
-      input.type === 'keyDown' &&
-      input.key === 'k' &&
-      (input.control || input.meta)
-    ) {
+    if (input.type === 'keyDown' && input.key === 'k' && (input.control || input.meta)) {
       overlayView.webContents.send('commandbar:open')
       event.preventDefault()
     }

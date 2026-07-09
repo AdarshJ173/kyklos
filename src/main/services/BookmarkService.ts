@@ -23,13 +23,13 @@ function toModel(r: RawBookmark): Bookmark {
     tags: JSON.parse(r.tags) as string[],
     faviconUrl: r.favicon_url,
     createdAt: r.created_at,
-    updatedAt: r.updated_at,
+    updatedAt: r.updated_at
   }
 }
 
 export async function addBookmark(
   db: Database.Database,
-  data: { url: string; title: string; description?: string; tags?: string[]; faviconUrl?: string },
+  data: { url: string; title: string; description?: string; tags?: string[]; faviconUrl?: string }
 ): Promise<Bookmark> {
   const id = randomUUID()
   const now = Date.now()
@@ -37,7 +37,7 @@ export async function addBookmark(
 
   db.prepare(
     `INSERT INTO bookmarks (id, url, title, description, tags, favicon_url, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
   ).run(id, data.url, data.title, data.description ?? '', tags, data.faviconUrl ?? '', now, now)
 
   // Compute and store embedding asynchronously (don't block caller)
@@ -46,19 +46,19 @@ export async function addBookmark(
     .then((vec) => {
       db.prepare(
         `INSERT OR REPLACE INTO bookmark_embeddings (bookmark_id, embedding, dims)
-         VALUES (?, ?, ?)`,
+         VALUES (?, ?, ?)`
       ).run(id, vecToBuffer(vec), vec.length)
     })
-    .catch(() => {/* No API key yet — embedding will be missing but that's ok */})
+    .catch(() => {
+      /* No API key yet — embedding will be missing but that's ok */
+    })
 
   const row = db.prepare('SELECT * FROM bookmarks WHERE id = ?').get(id) as RawBookmark
   return toModel(row)
 }
 
 export function listBookmarks(db: Database.Database): Bookmark[] {
-  const rows = db
-    .prepare('SELECT * FROM bookmarks ORDER BY created_at DESC')
-    .all() as RawBookmark[]
+  const rows = db.prepare('SELECT * FROM bookmarks ORDER BY created_at DESC').all() as RawBookmark[]
   return rows.map(toModel)
 }
 

@@ -94,7 +94,11 @@ export class TabManager {
     if (!tab) return
     // Normalize URL
     let normalized = url.trim()
-    if (!normalized.startsWith('http') && !normalized.startsWith('aura:') && !normalized.startsWith('file:')) {
+    if (
+      !normalized.startsWith('http') &&
+      !normalized.startsWith('aura:') &&
+      !normalized.startsWith('file:')
+    ) {
       if (normalized.includes('.') && !normalized.includes(' ')) {
         normalized = `https://${normalized}`
       } else {
@@ -168,7 +172,7 @@ export class TabManager {
       title: tab.title,
       loading: tab.loading,
       canGoBack: tab.canGoBack,
-      canGoForward: tab.canGoForward,
+      canGoForward: tab.canGoForward
     }
     this.chromeView?.webContents.send(IPC.CHROME_STATE, state)
   }

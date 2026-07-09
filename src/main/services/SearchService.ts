@@ -25,7 +25,7 @@ interface RawEmbeddingRow {
 
 export async function semanticSearch(
   db: Database.Database,
-  query: string,
+  query: string
 ): Promise<SearchResult[]> {
   let queryVec: Float32Array
   try {
@@ -65,7 +65,7 @@ export async function semanticSearch(
     title: s!.bm.title,
     description: s!.bm.description,
     faviconUrl: s!.bm.favicon_url,
-    score: s!.score,
+    score: s!.score
   }))
 
   // Merge with fuzzy results
@@ -88,7 +88,7 @@ export function fuzzySearch(db: Database.Database, query: string): SearchResult[
     .prepare(
       `SELECT id, url, title, favicon_url, visit_count FROM history
        WHERE lower(title) LIKE ? OR lower(url) LIKE ?
-       ORDER BY visit_count DESC LIMIT 10`,
+       ORDER BY visit_count DESC LIMIT 10`
     )
     .all(pattern, pattern) as RawHistoryRow[]
 
@@ -96,7 +96,7 @@ export function fuzzySearch(db: Database.Database, query: string): SearchResult[
     .prepare(
       `SELECT id, url, title, description, favicon_url FROM bookmarks
        WHERE lower(title) LIKE ? OR lower(url) LIKE ? OR lower(description) LIKE ?
-       LIMIT 5`,
+       LIMIT 5`
     )
     .all(pattern, pattern, pattern) as RawBookmarkRow[]
 
@@ -108,7 +108,7 @@ export function fuzzySearch(db: Database.Database, query: string): SearchResult[
       title: h.title,
       description: '',
       faviconUrl: h.favicon_url,
-      score: h.visit_count / 100,
+      score: h.visit_count / 100
     })),
     ...bookmarkRows.map((b) => ({
       id: b.id,
@@ -117,8 +117,8 @@ export function fuzzySearch(db: Database.Database, query: string): SearchResult[
       title: b.title,
       description: b.description,
       faviconUrl: b.favicon_url,
-      score: 0.5,
-    })),
+      score: 0.5
+    }))
   ]
 
   return results

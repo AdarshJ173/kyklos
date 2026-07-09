@@ -27,45 +27,70 @@ export function CommandBar() {
   const inputRef = useRef<HTMLInputElement>(null)
   const debouncedQuery = useDebounce(query, 120)
 
-  // Focus input on open
+  // Reset and focus when opened (deferred to avoid sync setState in effect)
   useEffect(() => {
-    if (open) {
+    if (!open) return
+    const t = window.setTimeout(() => {
       setQuery('')
       setResults([])
       setSelectedIdx(0)
-      setTimeout(() => inputRef.current?.focus(), 30)
-    }
+      inputRef.current?.focus()
+    }, 30)
+    return () => window.clearTimeout(t)
   }, [open])
 
   // Search on debounced query
   useEffect(() => {
+    let cancelled = false
+
     if (!debouncedQuery.trim()) {
       window.aura.history.search('').then((h) => {
-        setResults(h.map((e) => ({
-          id: e.id,
-          type: 'history' as const,
-          url: e.url,
-          title: e.title,
-          description: '',
-          faviconUrl: e.faviconUrl,
-          score: 1,
-        })).slice(0, 8))
+        if (cancelled) return
+        setResults(
+          h
+            .map((e) => ({
+              id: e.id,
+              type: 'history' as const,
+              url: e.url,
+              title: e.title,
+              description: '',
+              faviconUrl: e.faviconUrl,
+              score: 1
+            }))
+            .slice(0, 8)
+        )
       })
-      return
+      return () => {
+        cancelled = true
+      }
     }
 
-    setLoading(true)
-    window.aura.search.fuzzy(debouncedQuery).then((r) => {
-      setResults(r)
-      setSelectedIdx(0)
-    })
-    window.aura.search.semantic(debouncedQuery)
-      .then((r) => {
+    const t = window.setTimeout(() => {
+      setLoading(true)
+      window.aura.search.fuzzy(debouncedQuery).then((r) => {
+        if (cancelled) return
         setResults(r)
         setSelectedIdx(0)
       })
-      .catch(() => { /* no api key */ })
-      .finally(() => setLoading(false))
+      window.aura.search
+        .semantic(debouncedQuery)
+        .then((r) => {
+          if (cancelled) return
+          setResults(r)
+          setSelectedIdx(0)
+        })
+        .catch(() => {
+          /* no api key */
+        })
+        .finally(() => {
+          if (!cancelled) setLoading(false)
+        })
+    }, 0)
+
+    return () => {
+      cancelled = true
+      window.clearTimeout(t)
+    }
   }, [debouncedQuery])
 
   const close = useCallback(() => {
@@ -73,24 +98,30 @@ export function CommandBar() {
     window.aura.overlay.setCaptureMode(false)
   }, [setOpen])
 
-  const commit = useCallback((result?: SearchResult) => {
-    const target = result ?? results[selectedIdx]
-    if (!target) {
-      if (!activeId) return
-      window.aura.tabs.navigate(activeId, query)
+  const commit = useCallback(
+    (result?: SearchResult) => {
+      const target = result ?? results[selectedIdx]
+      if (!target) {
+        if (!activeId) return
+        window.aura.tabs.navigate(activeId, query)
+        close()
+        return
+      }
+      if (target.type === 'tab') {
+        window.aura.tabs.activate(target.id)
+      } else {
+        if (activeId) window.aura.tabs.navigate(activeId, target.url)
+      }
+      close()
+    },
+    [results, selectedIdx, activeId, query, close]
+  )
+
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (e.key === 'Escape') {
       close()
       return
     }
-    if (target.type === 'tab') {
-      window.aura.tabs.activate(target.id)
-    } else {
-      if (activeId) window.aura.tabs.navigate(activeId, target.url)
-    }
-    close()
-  }, [results, selectedIdx, activeId, query, close])
-
-  const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') { close(); return }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       setSelectedIdx((i) => Math.min(i + 1, results.length - 1))
@@ -161,10 +192,11 @@ export function CommandBar() {
                     onMouseEnter={() => setSelectedIdx(i)}
                   >
                     <div className="cmd-result-icon">
-                      {r.faviconUrl
-                        ? <img src={r.faviconUrl} width={14} height={14} alt="" />
-                        : <TypeIcon type={r.type} />
-                      }
+                      {r.faviconUrl ? (
+                        <img src={r.faviconUrl} width={14} height={14} alt="" />
+                      ) : (
+                        <TypeIcon type={r.type} />
+                      )}
                     </div>
                     <div className="cmd-result-text">
                       <span className="cmd-result-title">{r.title || r.url}</span>

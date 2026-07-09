@@ -1,8 +1,4 @@
-import { useEffect, useRef } from 'react'
-
-interface HoldGestureState {
-  // Handled via IPC push from main — no local state needed
-}
+import { useEffect } from 'react'
 
 /**
  * Subscribes to wheel:open/close IPC pushes.
@@ -10,15 +6,13 @@ interface HoldGestureState {
  * This hook just registers the cursor position tracker.
  */
 export function useHoldGesture(): void {
-  const activeRef = useRef(false)
-
   useEffect(() => {
     const unsubOpen = window.aura.overlay.onWheelOpen(() => {
-      activeRef.current = true
+      // Wheel opened
     })
 
     const unsubClose = window.aura.overlay.onWheelClose(() => {
-      activeRef.current = false
+      // Wheel closed
     })
 
     return () => {

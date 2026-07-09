@@ -13,9 +13,8 @@ export function registerIpc(
   _win: BaseWindow,
   tabManager: TabManager,
   overlayView: WebContentsView,
-  db: Database.Database,
+  db: Database.Database
 ): void {
-
   // ── Tabs ─────────────────────────────────────────────────────────────────
   ipcMain.handle(IPC.TABS_CREATE, (_e, url?: string) => {
     const tab = tabManager.create(url)
@@ -116,11 +115,17 @@ export function registerIpc(
 
   // ── Settings ──────────────────────────────────────────────────────────────
   ipcMain.handle(IPC.SETTINGS_GET, () => {
-    const rows = db.prepare('SELECT key, value FROM settings').all() as { key: string; value: string }[]
+    const rows = db.prepare('SELECT key, value FROM settings').all() as {
+      key: string
+      value: string
+    }[]
     const settings: Record<string, unknown> = { ...DEFAULT_SETTINGS }
     for (const row of rows) {
-      try { settings[row.key] = JSON.parse(row.value) }
-      catch { settings[row.key] = row.value }
+      try {
+        settings[row.key] = JSON.parse(row.value)
+      } catch {
+        settings[row.key] = row.value
+      }
     }
     // Include API key presence (never send the actual key)
     settings.hasOpenRouterKey = openRouter.hasKey()
@@ -134,7 +139,7 @@ export function registerIpc(
     }
     db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(
       key,
-      JSON.stringify(value),
+      JSON.stringify(value)
     )
   })
 }

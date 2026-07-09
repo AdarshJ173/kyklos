@@ -22,12 +22,12 @@ export const useUiStore = create<UiStore>((set) => ({
   chromeVisible: false,
   chromeState: { url: '', title: '', loading: false, canGoBack: false, canGoForward: false },
   setChromeVisible: (v) => set({ chromeVisible: v }),
-  setChromeState:   (s) => set({ chromeState: s }),
+  setChromeState: (s) => set({ chromeState: s }),
 
   wheelOpen: false,
   wheelPos: { x: 0, y: 0 },
   setWheelOpen: (open, pos) => set({ wheelOpen: open, ...(pos ? { wheelPos: pos } : {}) }),
 
   commandBarOpen: false,
-  setCommandBarOpen: (open) => set({ commandBarOpen: open }),
+  setCommandBarOpen: (open) => set({ commandBarOpen: open })
 }))

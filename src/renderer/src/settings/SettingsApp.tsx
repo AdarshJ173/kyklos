@@ -1,11 +1,13 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Key, Palette, Zap, History, Download, Shield, Info } from 'lucide-react'
+import { Palette, Zap, History, Shield, Info } from 'lucide-react'
+import { useIpcBootstrap } from '../hooks/useIpc'
 import './settings.css'
 
 type Tab = 'ai' | 'appearance' | 'privacy' | 'about'
 
 export default function SettingsApp() {
+  useIpcBootstrap()
   const [activeTab, setActiveTab] = useState<Tab>('ai')
   const [apiKey, setApiKey] = useState('')
   const [apiKeyMasked, setApiKeyMasked] = useState(true)

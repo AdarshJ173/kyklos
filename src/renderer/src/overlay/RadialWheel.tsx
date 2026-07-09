@@ -2,7 +2,14 @@ import { useMemo } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useUiStore } from '../stores/uiStore'
 import { useTabsStore } from '../stores/tabsStore'
-import { MAX_WHEEL_TABS, WHEEL_R_INNER_0, WHEEL_R_INNER_1, WHEEL_R_OUTER_0, WHEEL_R_OUTER_1, WHEEL_DEAD_ZONE } from '../../../shared/constants'
+import {
+  MAX_WHEEL_TABS,
+  WHEEL_R_INNER_0,
+  WHEEL_R_INNER_1,
+  WHEEL_R_OUTER_0,
+  WHEEL_R_OUTER_1,
+  WHEEL_DEAD_ZONE
+} from '../../../shared/constants'
 import type { TabModel } from '../../../shared/models'
 
 const SVG_SIZE = 460
@@ -14,14 +21,21 @@ const ACTION_ICONS = ['✕', '📌', '🔇', '⧉'] as const
 
 // ── SVG arc path for an annular sector ──────────────────────
 function sectorPath(
-  cx: number, cy: number,
-  r0: number, r1: number,
-  a0: number, a1: number,
+  cx: number,
+  cy: number,
+  r0: number,
+  r1: number,
+  a0: number,
+  a1: number
 ): string {
-  const x0 = cx + r0 * Math.sin(a0), y0 = cy - r0 * Math.cos(a0)
-  const x1 = cx + r1 * Math.sin(a0), y1 = cy - r1 * Math.cos(a0)
-  const x2 = cx + r1 * Math.sin(a1), y2 = cy - r1 * Math.cos(a1)
-  const x3 = cx + r0 * Math.sin(a1), y3 = cy - r0 * Math.cos(a1)
+  const x0 = cx + r0 * Math.sin(a0),
+    y0 = cy - r0 * Math.cos(a0)
+  const x1 = cx + r1 * Math.sin(a0),
+    y1 = cy - r1 * Math.cos(a0)
+  const x2 = cx + r1 * Math.sin(a1),
+    y2 = cy - r1 * Math.cos(a1)
+  const x3 = cx + r0 * Math.sin(a1),
+    y3 = cy - r0 * Math.cos(a1)
   const large = a1 - a0 > Math.PI ? 1 : 0
   return [
     `M ${x0} ${y0}`,
@@ -29,7 +43,7 @@ function sectorPath(
     `A ${r1} ${r1} 0 ${large} 1 ${x2} ${y2}`,
     `L ${x3} ${y3}`,
     `A ${r0} ${r0} 0 ${large} 0 ${x0} ${y0}`,
-    'Z',
+    'Z'
   ].join(' ')
 }
 
@@ -38,7 +52,7 @@ function arcMidpoint(cx: number, cy: number, r: number, a0: number, a1: number) 
   const mid = (a0 + a1) / 2
   return {
     x: cx + r * Math.sin(mid),
-    y: cy - r * Math.cos(mid),
+    y: cy - r * Math.cos(mid)
   }
 }
 
@@ -47,7 +61,7 @@ function hitTest(
   cursor: { x: number; y: number },
   svgLeft: number,
   svgTop: number,
-  tabCount: number,
+  tabCount: number
 ): { innerIdx: number | null; outerIdx: number | null } {
   const dx = cursor.x - (svgLeft + CX)
   const dy = cursor.y - (svgTop + CY)
@@ -76,27 +90,25 @@ function hitTest(
 }
 
 export function RadialWheel() {
-  const { wheelOpen, wheelPos } = useUiStore((s) => ({
-    wheelOpen: s.wheelOpen,
-    wheelPos: s.wheelPos,
-  }))
+  const wheelOpen = useUiStore((s) => s.wheelOpen)
+  const wheelPos = useUiStore((s) => s.wheelPos)
   const { tabs: allTabs } = useTabsStore()
 
   // Limit to MAX_WHEEL_TABS (pinned first, then MRU)
   const tabs: TabModel[] = useMemo(() => {
     const pinned = allTabs.filter((t) => t.pinned)
-    const rest   = allTabs.filter((t) => !t.pinned)
+    const rest = allTabs.filter((t) => !t.pinned)
     return [...pinned, ...rest].slice(0, MAX_WHEEL_TABS)
   }, [allTabs])
 
   const svgLeft = wheelPos.x - CX
-  const svgTop  = wheelPos.y - CY
+  const svgTop = wheelPos.y - CY
 
   // We need live cursor for hit test — use a ref via window.aura stored position
   // For rendering, we read from store; actual commit on wheel:close happens in shortcuts.ts
   const { innerIdx, outerIdx } = useMemo(
     () => hitTest({ x: wheelPos.x, y: wheelPos.y }, svgLeft, svgTop, Math.max(tabs.length, 1)),
-    [wheelPos, svgLeft, svgTop, tabs.length],
+    [wheelPos, svgLeft, svgTop, tabs.length]
   )
 
   const tabCount = Math.max(tabs.length, 1)
@@ -109,9 +121,9 @@ export function RadialWheel() {
           style={{
             position: 'fixed',
             left: svgLeft,
-            top:  svgTop,
+            top: svgTop,
             pointerEvents: 'none',
-            zIndex: 999,
+            zIndex: 999
           }}
           initial={{ opacity: 0, scale: 0.85 }}
           animate={{ opacity: 1, scale: 1 }}
@@ -131,12 +143,16 @@ export function RadialWheel() {
 
             {/* Blurred glass ring backdrop */}
             <circle
-              cx={CX} cy={CY} r={WHEEL_R_OUTER_1 + 10}
+              cx={CX}
+              cy={CY}
+              r={WHEEL_R_OUTER_1 + 10}
               fill="rgba(20,22,30,0.45)"
               filter="url(#wheel-blur)"
             />
             <circle
-              cx={CX} cy={CY} r={WHEEL_R_OUTER_1}
+              cx={CX}
+              cy={CY}
+              r={WHEEL_R_OUTER_1}
               fill="url(#wheel-glow)"
               stroke="rgba(255,255,255,0.10)"
               strokeWidth={1}
@@ -187,50 +203,60 @@ export function RadialWheel() {
             })}
 
             {/* Outer ring — 4 action slices, only when hovering inner */}
-            {innerIdx !== null && ACTIONS.map((action, j) => {
-              const a0 = j * (Math.PI / 2)
-              const a1 = (j + 1) * (Math.PI / 2)
-              const isActive = j === outerIdx
-              const labelPos = arcMidpoint(CX, CY, (WHEEL_R_OUTER_0 + WHEEL_R_OUTER_1) / 2, a0, a1)
+            {innerIdx !== null &&
+              ACTIONS.map((action, j) => {
+                const a0 = j * (Math.PI / 2)
+                const a1 = (j + 1) * (Math.PI / 2)
+                const isActive = j === outerIdx
+                const labelPos = arcMidpoint(
+                  CX,
+                  CY,
+                  (WHEEL_R_OUTER_0 + WHEEL_R_OUTER_1) / 2,
+                  a0,
+                  a1
+                )
 
-              return (
-                <g key={action}>
-                  <path
-                    d={sectorPath(CX, CY, WHEEL_R_OUTER_0, WHEEL_R_OUTER_1, a0, a1)}
-                    fill={isActive ? 'rgba(122,162,255,0.18)' : 'rgba(255,255,255,0.03)'}
-                    stroke={isActive ? 'rgba(122,162,255,0.35)' : 'rgba(255,255,255,0.06)'}
-                    strokeWidth={1}
-                    style={{ transition: 'fill 80ms ease' }}
-                  />
-                  <text
-                    x={labelPos.x}
-                    y={labelPos.y - 6}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill={isActive ? '#E7EAF2' : '#8A93A6'}
-                    fontSize={14}
-                    style={{ pointerEvents: 'none', userSelect: 'none' }}
-                  >
-                    {ACTION_ICONS[j]}
-                  </text>
-                  <text
-                    x={labelPos.x}
-                    y={labelPos.y + 10}
-                    textAnchor="middle"
-                    dominantBaseline="middle"
-                    fill={isActive ? '#E7EAF2' : '#8A93A6'}
-                    fontSize={10}
-                    fontFamily="Inter, sans-serif"
-                    style={{ pointerEvents: 'none', userSelect: 'none' }}
-                  >
-                    {action}
-                  </text>
-                </g>
-              )
-            })}
+                return (
+                  <g key={action}>
+                    <path
+                      d={sectorPath(CX, CY, WHEEL_R_OUTER_0, WHEEL_R_OUTER_1, a0, a1)}
+                      fill={isActive ? 'rgba(122,162,255,0.18)' : 'rgba(255,255,255,0.03)'}
+                      stroke={isActive ? 'rgba(122,162,255,0.35)' : 'rgba(255,255,255,0.06)'}
+                      strokeWidth={1}
+                      style={{ transition: 'fill 80ms ease' }}
+                    />
+                    <text
+                      x={labelPos.x}
+                      y={labelPos.y - 6}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fill={isActive ? '#E7EAF2' : '#8A93A6'}
+                      fontSize={14}
+                      style={{ pointerEvents: 'none', userSelect: 'none' }}
+                    >
+                      {ACTION_ICONS[j]}
+                    </text>
+                    <text
+                      x={labelPos.x}
+                      y={labelPos.y + 10}
+                      textAnchor="middle"
+                      dominantBaseline="middle"
+                      fill={isActive ? '#E7EAF2' : '#8A93A6'}
+                      fontSize={10}
+                      fontFamily="Inter, sans-serif"
+                      style={{ pointerEvents: 'none', userSelect: 'none' }}
+                    >
+                      {action}
+                    </text>
+                  </g>
+                )
+              })}
 
             {/* Center dead-zone indicator */}
-            <circle cx={CX} cy={CY} r={WHEEL_DEAD_ZONE}
+            <circle
+              cx={CX}
+              cy={CY}
+              r={WHEEL_DEAD_ZONE}
               fill="rgba(122,162,255,0.05)"
               stroke="rgba(122,162,255,0.15)"
               strokeWidth={1}

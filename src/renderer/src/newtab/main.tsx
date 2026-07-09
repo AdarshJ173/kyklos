@@ -7,5 +7,5 @@ import '../../styles/glass.css'
 ReactDOM.createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
     <NewTabApp />
-  </React.StrictMode>,
+  </React.StrictMode>
 )

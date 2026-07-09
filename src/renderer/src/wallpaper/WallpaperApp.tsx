@@ -6,7 +6,7 @@ const MESH_COLORS = [
   ['#A8EDEA', '#FED6E3', '#96E6A1'],
   ['#6C63FF', '#A8FF78', '#78FFD6'],
   ['#FF6B6B', '#FFE66D', '#FF8E53'],
-  ['#4FACFE', '#00F2FE', '#A18CD1'],
+  ['#4FACFE', '#00F2FE', '#A18CD1']
 ]
 
 export default function WallpaperApp() {
@@ -18,8 +18,8 @@ export default function WallpaperApp() {
     if (!canvas) return
 
     const ctx = canvas.getContext('2d')!
-    let w = canvas.width = window.innerWidth
-    let h = canvas.height = window.innerHeight
+    let w = (canvas.width = window.innerWidth)
+    let h = (canvas.height = window.innerHeight)
 
     const onResize = () => {
       w = canvas.width = window.innerWidth
@@ -32,12 +32,12 @@ export default function WallpaperApp() {
 
     // Orbs
     const orbs = colors.map((color, i) => ({
-      x: (i + 1) * w / (colors.length + 1),
+      x: ((i + 1) * w) / (colors.length + 1),
       y: h / 2,
       vx: (Math.random() - 0.5) * 0.3,
       vy: (Math.random() - 0.5) * 0.3,
       r: Math.min(w, h) * 0.55,
-      color,
+      color
     }))
 
     let t = 0
@@ -50,8 +50,8 @@ export default function WallpaperApp() {
 
       // Animate orbs with Lissajous-like drift
       orbs.forEach((orb, i) => {
-        orb.x = (w / 2) + Math.sin(t * 0.7 + i * 2.09) * (w * 0.28)
-        orb.y = (h / 2) + Math.cos(t * 0.5 + i * 2.09) * (h * 0.22)
+        orb.x = w / 2 + Math.sin(t * 0.7 + i * 2.09) * (w * 0.28)
+        orb.y = h / 2 + Math.cos(t * 0.5 + i * 2.09) * (h * 0.22)
       })
 
       // Draw soft radial gradients for each orb
@@ -87,7 +87,7 @@ export default function WallpaperApp() {
         inset: 0,
         width: '100vw',
         height: '100vh',
-        display: 'block',
+        display: 'block'
       }}
     />
   )

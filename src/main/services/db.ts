@@ -33,7 +33,9 @@ function runMigrations(db: Database.Database): void {
     );
   `)
 
-  const row = db.prepare('SELECT MAX(version) as v FROM schema_version').get() as { v: number | null }
+  const row = db.prepare('SELECT MAX(version) as v FROM schema_version').get() as {
+    v: number | null
+  }
   const current = row?.v ?? 0
 
   if (current < 1) {

@@ -1,27 +1,35 @@
 import { useState, useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { Search, Clock, Bookmark, Plus, Star } from 'lucide-react'
-import type { HistoryEntry, Bookmark as BookmarkType } from '../../../shared/models'
+import { Search, Clock, Plus, Star } from 'lucide-react'
+import { useIpcBootstrap } from '../hooks/useIpc'
+import type { HistoryEntry, Bookmark } from '../../../shared/models'
 import './newtab.css'
 
 const SPEED_DIAL = [
-  { label: 'Google',    url: 'https://google.com',    color: '#4285F4' },
-  { label: 'GitHub',    url: 'https://github.com',    color: '#6e40c9' },
-  { label: 'YouTube',   url: 'https://youtube.com',   color: '#FF0000' },
-  { label: 'Twitter/X', url: 'https://x.com',         color: '#1DA1F2' },
-  { label: 'Reddit',    url: 'https://reddit.com',    color: '#FF4500' },
-  { label: 'Notion',    url: 'https://notion.so',     color: '#000000' },
+  { label: 'Google', url: 'https://google.com', color: '#4285F4' },
+  { label: 'GitHub', url: 'https://github.com', color: '#6e40c9' },
+  { label: 'YouTube', url: 'https://youtube.com', color: '#FF0000' },
+  { label: 'Twitter/X', url: 'https://x.com', color: '#1DA1F2' },
+  { label: 'Reddit', url: 'https://reddit.com', color: '#FF4500' },
+  { label: 'Notion', url: 'https://notion.so', color: '#000000' }
 ]
 
 export default function NewTabApp() {
+  useIpcBootstrap()
   const [query, setQuery] = useState('')
   const [recent, setRecent] = useState<HistoryEntry[]>([])
-  const [bookmarks, setBookmarks] = useState<BookmarkType[]>([])
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([])
   const [time, setTime] = useState(new Date())
 
   useEffect(() => {
-    window.aura.history.search('').then(setRecent).catch(() => {})
-    window.aura.bookmarks.list().then(setBookmarks).catch(() => {})
+    window.aura.history
+      .search('')
+      .then(setRecent)
+      .catch(() => {})
+    window.aura.bookmarks
+      .list()
+      .then(setBookmarks)
+      .catch(() => {})
   }, [])
 
   useEffect(() => {
@@ -40,14 +48,15 @@ export default function NewTabApp() {
   const onSearch = (e: React.FormEvent) => {
     e.preventDefault()
     if (!query.trim()) return
-    const url = query.includes('.') && !query.includes(' ')
-      ? `https://${query}`
-      : `https://www.google.com/search?q=${encodeURIComponent(query)}`
+    const url =
+      query.includes('.') && !query.includes(' ')
+        ? `https://${query}`
+        : `https://www.google.com/search?q=${encodeURIComponent(query)}`
     navigate(url)
   }
 
   const hours = time.getHours().toString().padStart(2, '0')
-  const mins  = time.getMinutes().toString().padStart(2, '0')
+  const mins = time.getMinutes().toString().padStart(2, '0')
 
   return (
     <div className="newtab-root">
@@ -58,8 +67,12 @@ export default function NewTabApp() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.05, duration: 0.4 }}
       >
-        <span className="clock-time">{hours}:{mins}</span>
-        <span className="clock-date">{time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</span>
+        <span className="clock-time">
+          {hours}:{mins}
+        </span>
+        <span className="clock-date">
+          {time.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+        </span>
       </motion.div>
 
       {/* Search bar */}
@@ -95,17 +108,17 @@ export default function NewTabApp() {
             className="dial-item glass-subtle"
             onClick={() => navigate(site.url)}
           >
-            <div
-              className="dial-icon"
-              style={{ background: site.color + '22', color: site.color }}
-            >
+            <div className="dial-icon" style={{ background: site.color + '22', color: site.color }}>
               {site.label[0]}
             </div>
             <span className="dial-label">{site.label}</span>
           </button>
         ))}
         <button className="dial-item glass-subtle" onClick={() => navigate('aura://settings/')}>
-          <div className="dial-icon" style={{ background: 'rgba(122,162,255,0.1)', color: 'var(--color-accent)' }}>
+          <div
+            className="dial-icon"
+            style={{ background: 'rgba(122,162,255,0.1)', color: 'var(--color-accent)' }}
+          >
             <Plus size={18} />
           </div>
           <span className="dial-label">Add site</span>
