@@ -2,7 +2,7 @@ import { BaseWindow, WebContentsView, screen } from 'electron'
 import { join } from 'node:path'
 import { platform } from 'node:process'
 import { is } from '@electron-toolkit/utils'
-import { AURA_URLS } from '../shared/constants'
+import { KYKLOS_URLS } from '../shared/constants'
 import { TabManager } from './tabs/TabManager'
 import { registerShortcuts } from './shortcuts'
 
@@ -52,9 +52,9 @@ export function createMainWindow(): {
   if (is.dev) {
     wallpaperView.webContents
       .loadURL(`${process.env['ELECTRON_RENDERER_URL']}/wallpaper.html`)
-      .catch(() => wallpaperView.webContents.loadURL(AURA_URLS.WALLPAPER))
+      .catch(() => wallpaperView.webContents.loadURL(KYKLOS_URLS.WALLPAPER))
   } else {
-    wallpaperView.webContents.loadURL(AURA_URLS.WALLPAPER)
+    wallpaperView.webContents.loadURL(KYKLOS_URLS.WALLPAPER)
   }
   win.contentView.addChildView(wallpaperView)
 
@@ -74,7 +74,7 @@ export function createMainWindow(): {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     chromeView.webContents.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/chrome.html`)
   } else {
-    chromeView.webContents.loadURL(AURA_URLS.CHROME)
+    chromeView.webContents.loadURL(KYKLOS_URLS.CHROME)
   }
   win.contentView.addChildView(chromeView)
 
@@ -91,7 +91,7 @@ export function createMainWindow(): {
   if (is.dev && process.env['ELECTRON_RENDERER_URL']) {
     overlayView.webContents.loadURL(`${process.env['ELECTRON_RENDERER_URL']}/overlay.html`)
   } else {
-    overlayView.webContents.loadURL(AURA_URLS.OVERLAY)
+    overlayView.webContents.loadURL(KYKLOS_URLS.OVERLAY)
   }
   // Overlay is fully transparent — pointer events handled by CSS pointer-events:none
   // in the renderer. No setIgnoreMouseEvents needed here.
@@ -116,22 +116,29 @@ export function createMainWindow(): {
 
   console.log('[Main Window] Registering show event listener and calling win.show()')
   win.on('show', () => {
-    console.log('[Main Window] show event fired')
-    relayout()
-    tabManager.create(AURA_URLS.NEWTAB)
+    // ── Initial Tab ───────────────────────────────────────────
+    if (is.dev) {
+      // Dev sandbox start page
+      tabManager.create(KYKLOS_URLS.NEWTAB)
+    } else {
+      // Prod default new tab
+      // @ts-ignore: db placeholder
+      const rows = db.prepare("SELECT value FROM settings WHERE key = 'newTabUrl'").all() as {
+        value: string
+      }[]
+      const userUrl = rows[0]?.value || KYKLOS_URLS.NEWTAB
+      tabManager.create(userUrl)
+    }
   })
 
   win.show()
-  
-  // As a fallback, trigger initialization in case show event doesn't fire as expected
-  setImmediate(() => {
-    console.log('[Main Window] Fallback initialization check')
+
+  // Fallback check to ensure at least one tab is open
+  setTimeout(() => {
     if (tabManager.tabs.size === 0) {
-      console.log('[Main Window] Tab count is 0, initializing manually via fallback')
-      relayout()
-      tabManager.create(AURA_URLS.NEWTAB)
+      tabManager.create(KYKLOS_URLS.NEWTAB)
     }
-  })
+  }, 1000)
 
   win.on('closed', () => {
     console.log('[Main Window] Window closed')

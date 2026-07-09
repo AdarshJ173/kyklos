@@ -1,6 +1,6 @@
 import { app, protocol } from 'electron'
 import { electronApp, optimizer } from '@electron-toolkit/utils'
-import { registerAuraProtocol } from './protocols/aura'
+import { registerKyklosProtocol } from './protocols/kyklos'
 import { createMainWindow } from './window'
 import { registerIpc } from './ipc/router'
 import { openDb } from './services/db'
@@ -10,7 +10,7 @@ import { initExtensionService } from './services/ExtensionService'
 // Must be called before app is ready
 protocol.registerSchemesAsPrivileged([
   {
-    scheme: 'aura',
+    scheme: 'kyklos',
     privileges: {
       standard: true,
       secure: true,
@@ -22,14 +22,14 @@ protocol.registerSchemesAsPrivileged([
 ])
 
 app.whenReady().then(async () => {
-  electronApp.setAppUserModelId('com.aura.browser')
+  electronApp.setAppUserModelId('com.kyklos.browser')
 
   app.on('browser-window-created', (_, window) => {
     optimizer.watchWindowShortcuts(window)
   })
 
-  // Register aura:// protocol
-  registerAuraProtocol()
+  // Register kyklos:// protocol
+  registerKyklosProtocol()
 
   // Open SQLite database
   const db = openDb()
@@ -60,7 +60,7 @@ app.on('web-contents-created', (_e, contents) => {
   contents.setWindowOpenHandler(() => ({ action: 'deny' }))
   contents.on('will-navigate', (event, url) => {
     const parsed = new URL(url)
-    const safe = ['aura:', 'https:', 'http:', 'file:', 'data:', 'blob:']
+    const safe = ['kyklos:', 'https:', 'http:', 'file:', 'data:', 'blob:']
     if (!safe.includes(parsed.protocol)) event.preventDefault()
   })
   contents.on('console-message', (_event, level, message, line, sourceId) => {

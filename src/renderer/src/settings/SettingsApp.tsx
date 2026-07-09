@@ -5,6 +5,7 @@ import {
   Search, Lock, Download, Globe, CheckCircle, Trash2, Eye, EyeOff, Copy, Plus, X, AlertCircle, Puzzle
 } from 'lucide-react'
 import { useIpcBootstrap } from '../hooks/useIpc'
+import logoUrl from '../assets/logo.svg'
 import './settings.css'
 
 type Tab = 'get-started' | 'appearance' | 'content' | 'privacy' | 'search' | 'passwords' | 'extensions' | 'downloads' | 'ai' | 'about'
@@ -249,8 +250,8 @@ export default function SettingsApp() {
       {/* Sidebar */}
       <div className="settings-sidebar glass">
         <div className="settings-logo">
-          <div className="logo-icon">◆</div>
-          <span className="logo-text">PRISM</span>
+          <img src={logoUrl} style={{ width: '20px', height: '20px', marginRight: '8px' }} alt="kyklos" />
+          <span className="logo-text" style={{ fontSize: '15px', fontWeight: 600, letterSpacing: '-0.02em', textTransform: 'lowercase' }}>kyklos</span>
         </div>
 
         {/* Sidebar settings search */}
@@ -783,10 +784,12 @@ export default function SettingsApp() {
         {activeTab === 'about' && (
           <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.18 }}>
             <div className="about-hero">
-              <div className="about-logo">◆</div>
-              <h2>PRISM Browser</h2>
-              <p className="about-tagline">Chrome/Chromium Engine Powered Shell</p>
-              <p className="about-version">Electron v39.8 · Chromium v132 · React v18</p>
+              <div className="about-logo" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(122, 162, 255, 0.08)', borderRadius: '50%', padding: '24px', width: '80px', height: '80px', margin: '0 auto 16px auto' }}>
+                <img src={logoUrl} style={{ width: '40px', height: '40px' }} alt="kyklos" />
+              </div>
+              <h2 style={{ textTransform: 'lowercase', letterSpacing: '-0.02em', fontWeight: 600 }}>kyklos</h2>
+              <p className="about-tagline">the gestural, semantic, radial browser</p>
+              <p className="about-version">Electron v39.8 · Chromium v132 · React v19</p>
             </div>
 
             <div className="settings-card glass-subtle">
@@ -794,7 +797,7 @@ export default function SettingsApp() {
               <div className="about-details">
                 <div className="detail-row">
                   <span>Browser Version:</span>
-                  <span>PRISM Stable 1.0.0 (Windows 11 build)</span>
+                  <span>Kyklos Stable 1.0.0 (Windows build)</span>
                 </div>
                 <div className="detail-row">
                   <span>Rendering Engine:</span>

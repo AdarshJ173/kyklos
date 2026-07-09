@@ -4,7 +4,8 @@ import { useUiStore } from '../stores/uiStore'
 
 declare global {
   interface Window {
-    aura: import('../../../preload/index').AuraAPI
+    kyklos: import('../../../preload/index').KyklosAPI
+    aura: import('../../../preload/index').KyklosAPI
   }
 }
 

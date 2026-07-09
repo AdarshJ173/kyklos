@@ -2,14 +2,14 @@
 // AURA shared constants
 // ============================================================
 
-export const AURA_SCHEME = 'aura'
+export const KYKLOS_SCHEME = 'kyklos'
 
-export const AURA_URLS = {
-  NEWTAB: 'aura://newtab/',
-  CHROME: 'aura://chrome/',
-  OVERLAY: 'aura://overlay/',
-  SETTINGS: 'aura://settings/',
-  WALLPAPER: 'aura://wallpaper/'
+export const KYKLOS_URLS = {
+  NEWTAB: 'kyklos://newtab/',
+  CHROME: 'kyklos://chrome/',
+  OVERLAY: 'kyklos://overlay/',
+  SETTINGS: 'kyklos://settings/',
+  WALLPAPER: 'kyklos://wallpaper/'
 } as const
 
 export const CHROME_BAR_HEIGHT = 48  // just the URL bar row
@@ -29,7 +29,7 @@ export const DEFAULT_SETTINGS = {
   theme: 'dark' as const,
   wallpaper: 'mesh-1',
   wheelKey: 'Alt',
-  newTabUrl: 'aura://newtab/',
+  newTabUrl: 'kyklos://newtab/',
   adBlockEnabled: true,
   showHoverHint: true
 }

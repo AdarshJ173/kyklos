@@ -1,6 +1,6 @@
 import { BaseWindow, WebContentsView } from 'electron'
 import { Tab } from './Tab'
-import { CHROME_HEIGHT, AURA_URLS } from '../../shared/constants'
+import { CHROME_HEIGHT, KYKLOS_URLS } from '../../shared/constants'
 import type { TabsState, TabModel } from '../../shared/models'
 import { IPC } from '../../shared/ipc-contract'
 
@@ -25,7 +25,7 @@ export class TabManager {
 
   // ── Tab lifecycle ──────────────────────────────────────────
 
-  create(url: string = AURA_URLS.NEWTAB): Tab {
+  create(url: string = KYKLOS_URLS.NEWTAB): Tab {
     const tab = new Tab()
     tab.on('update', () => {
       this.broadcastState()
@@ -64,7 +64,7 @@ export class TabManager {
     if (!tab) return
 
     // Save to closed history if it's a real page
-    if (tab.url && tab.url !== AURA_URLS.NEWTAB) {
+    if (tab.url && tab.url !== KYKLOS_URLS.NEWTAB) {
       this.closedTabsHistory.push(tab.url)
     }
 
@@ -136,7 +136,7 @@ export class TabManager {
     let normalized = url.trim()
     if (
       !normalized.startsWith('http') &&
-      !normalized.startsWith('aura:') &&
+      !normalized.startsWith('kyklos:') &&
       !normalized.startsWith('file:')
     ) {
       if (normalized.includes('.') && !normalized.includes(' ')) {

@@ -24,7 +24,7 @@ function getRendererBase(): string {
   return join(__dirname, '../../renderer')
 }
 
-async function handleAuraRequest(request: Request): Promise<Response> {
+async function handleKyklosRequest(request: Request): Promise<Response> {
   const url = new URL(request.url)
   const host = url.hostname // chrome | overlay | newtab | settings | wallpaper
   const pathname = url.pathname
@@ -40,7 +40,7 @@ async function handleAuraRequest(request: Request): Promise<Response> {
       const response = await fetch(targetUrl)
       return response
     } catch (err) {
-      console.error(`Aura protocol failed to fetch from dev server: ${targetUrl}`, err)
+      console.error(`Kyklos protocol failed to fetch from dev server: ${targetUrl}`, err)
     }
   }
 
@@ -71,16 +71,16 @@ async function handleAuraRequest(request: Request): Promise<Response> {
     }
     return new Response('Not found', { status: 404 })
   } catch (err) {
-    console.error(`Aura protocol error serving file ${filePath}:`, err)
+    console.error(`Kyklos protocol error serving file ${filePath}:`, err)
     return new Response('Internal error', { status: 500 })
   }
 }
 
-export function registerAuraProtocol(): void {
+export function registerKyklosProtocol(): void {
   // Bind to the default session (used by chrome, overlay, wallpaper)
-  protocol.handle('aura', handleAuraRequest)
+  protocol.handle('kyklos', handleKyklosRequest)
 
   // Bind to the persist:default session partition (used by browser tab views)
-  session.fromPartition('persist:default').protocol.handle('aura', handleAuraRequest)
+  session.fromPartition('persist:default').protocol.handle('kyklos', handleKyklosRequest)
 }
 

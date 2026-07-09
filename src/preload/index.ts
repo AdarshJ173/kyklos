@@ -145,22 +145,25 @@ declare global {
   }
 }
 
-// Expose on aura:// pages (production) and localhost (Vite dev server)
-const isAuraPage =
+// Expose on kyklos:// pages (production) and localhost (Vite dev server)
+const isKyklosPage =
   typeof location !== 'undefined' &&
-  (location.protocol === 'aura:' || location.hostname === 'localhost')
+  (location.protocol === 'kyklos:' || location.hostname === 'localhost')
 
-if (isAuraPage) {
+if (isKyklosPage) {
   if (process.contextIsolated) {
     try {
+      contextBridge.exposeInMainWorld('kyklos', aura)
       contextBridge.exposeInMainWorld('aura', aura)
     } catch (e) {
       console.error('[preload] contextBridge error:', e)
     }
   } else {
-    window.aura = aura
+    const win = window as any
+    win.kyklos = aura
+    win.aura = aura
   }
 }
 
 // TypeScript augmentation for renderer-side type safety
-export type AuraAPI = typeof aura
+export type KyklosAPI = typeof aura
