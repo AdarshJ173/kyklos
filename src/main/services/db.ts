@@ -103,4 +103,18 @@ function runMigrations(db: Database.Database): void {
       INSERT INTO schema_version VALUES (1);
     `)
   }
+
+  if (current < 2) {
+    db.exec(`
+      -- Passwords Table
+      CREATE TABLE IF NOT EXISTS passwords (
+        id          TEXT PRIMARY KEY,
+        url         TEXT NOT NULL,
+        username    TEXT NOT NULL,
+        password    TEXT NOT NULL,
+        created_at  INTEGER NOT NULL
+      );
+      INSERT OR REPLACE INTO schema_version VALUES (2);
+    `)
+  }
 }

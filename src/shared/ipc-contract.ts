@@ -46,6 +46,19 @@ export const IPC = {
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET: 'settings:set',
   SETTINGS_WALLPAPER_CHANGED: 'settings:wallpaperChanged', // push: wallpaper string
+  SETTINGS_CLEAR_DATA: 'settings:clearData',
+  SETTINGS_SELECT_DOWNLOAD_DIR: 'settings:selectDownloadDir',
+
+  // Passwords
+  PASSWORDS_LIST: 'passwords:list',
+  PASSWORDS_ADD: 'passwords:add',
+  PASSWORDS_REMOVE: 'passwords:remove',
+
+  // Extensions
+  EXTENSIONS_LIST: 'extensions:list',
+  EXTENSIONS_LOAD_LOCAL: 'extensions:loadLocal',
+  EXTENSIONS_UNLOAD: 'extensions:unload',
+  EXTENSIONS_TOGGLE: 'extensions:toggle',
 
   // Downloads
   DOWNLOADS_LIST: 'downloads:list'

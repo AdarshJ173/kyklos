@@ -29,9 +29,25 @@ export function useIpcBootstrap(): void {
       setChromeState(state)
     })
 
+    // Apply theme on startup
+    window.aura.settings.get().then((s) => {
+      document.documentElement.setAttribute('data-theme', s.theme || 'dark')
+    }).catch(() => {})
+
+    // Subscribe to settings updates (e.g. live theme changes)
+    let unsubSettings = () => {}
+    if (window.aura?.settings?.onSettingsUpdated) {
+      unsubSettings = window.aura.settings.onSettingsUpdated((data) => {
+        if (data.key === 'theme') {
+          document.documentElement.setAttribute('data-theme', data.value as string)
+        }
+      })
+    }
+
     return () => {
       unsubTabs()
       unsubChrome()
+      unsubSettings()
     }
   }, [setTabs, setChromeState])
 }

@@ -13,6 +13,7 @@ export class TabManager {
   private overlayView: WebContentsView | null = null
   private chromeRevealed = true
   private overlayCaptured = false
+  private readonly closedTabsHistory: string[] = []
 
   constructor(private readonly win: BaseWindow) {}
 
@@ -62,6 +63,11 @@ export class TabManager {
     const tab = this.tabs.get(id)
     if (!tab) return
 
+    // Save to closed history if it's a real page
+    if (tab.url && tab.url !== AURA_URLS.NEWTAB) {
+      this.closedTabsHistory.push(tab.url)
+    }
+
     this.win.contentView.removeChildView(tab.view)
     tab.destroy()
     this.tabs.delete(id)
@@ -77,6 +83,29 @@ export class TabManager {
     }
     this.relayout()
     this.broadcastState()
+  }
+
+  reopenLastClosedTab(): void {
+    const url = this.closedTabsHistory.pop()
+    if (url) {
+      this.create(url)
+    }
+  }
+
+  activateNextTab(): void {
+    const ids = [...this.tabs.keys()]
+    if (ids.length <= 1) return
+    const idx = this.activeId ? ids.indexOf(this.activeId) : -1
+    const nextIdx = (idx + 1) % ids.length
+    this.activate(ids[nextIdx])
+  }
+
+  activatePrevTab(): void {
+    const ids = [...this.tabs.keys()]
+    if (ids.length <= 1) return
+    const idx = this.activeId ? ids.indexOf(this.activeId) : -1
+    const prevIdx = (idx - 1 + ids.length) % ids.length
+    this.activate(ids[prevIdx])
   }
 
   doAction(id: string, action: TabAction): void {
@@ -113,7 +142,18 @@ export class TabManager {
       if (normalized.includes('.') && !normalized.includes(' ')) {
         normalized = `https://${normalized}`
       } else {
-        normalized = `https://www.google.com/search?q=${encodeURIComponent(normalized)}`
+        // Query search engine from settings
+        let engineBase = 'https://www.google.com/search?q='
+        try {
+          const row = require('../services/db').getDb().prepare("SELECT value FROM settings WHERE key = 'searchEngine'").get() as { value: string } | undefined
+          if (row) {
+            const engine = JSON.parse(row.value)
+            if (engine === 'bing') engineBase = 'https://www.bing.com/search?q='
+            if (engine === 'duckduckgo') engineBase = 'https://duckduckgo.com/?q='
+            if (engine === 'yahoo') engineBase = 'https://search.yahoo.com/search?p='
+          }
+        } catch {}
+        normalized = `${engineBase}${encodeURIComponent(normalized)}`
       }
     }
     tab.loadURL(normalized)

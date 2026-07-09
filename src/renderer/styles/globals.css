@@ -54,6 +54,19 @@
   --glass-fallback-opaque: #FFFFFF;
 }
 
+/* OLED theme override */
+[data-theme='oled'] {
+  --color-bg:      #000000;
+  --color-surface: #000000;
+  --color-text:    #E7EAF2;
+  --color-muted:   #8A93A6;
+  --color-accent:  #7AA2FF;
+  --color-accent2: #F7C6FF;
+  --color-danger:  #FF6E6E;
+  --glass-surface: rgba(0, 0, 0, 0.85);
+  --glass-fallback-opaque: #000000;
+}
+
 /* ── Reset ───────────────────────────────────────────────── */
 *, *::before, *::after {
   box-sizing: border-box;

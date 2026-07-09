@@ -10,7 +10,7 @@ import { searchHistory, clearHistory } from '../services/HistoryService'
 import { openRouter } from '../services/OpenRouterClient'
 
 export function registerIpc(
-  _win: BaseWindow,
+  win: BaseWindow,
   tabManager: TabManager,
   overlayView: WebContentsView,
   wallpaperView: WebContentsView,
@@ -69,7 +69,7 @@ export function registerIpc(
   })
 
   // Overlay pointer-events toggling
-  ipcMain.on('overlay:captureMode', (_e, capture: boolean) => {
+  ipcMain.handle('overlay:captureMode', (_e, capture: boolean) => {
     tabManager.setOverlayCaptured(capture)
     overlayView.webContents.send('overlay:pointerEvents', capture)
   })
@@ -171,5 +171,95 @@ export function registerIpc(
     if (key === 'wallpaper') {
       wallpaperView.webContents.send(IPC.SETTINGS_WALLPAPER_CHANGED, value)
     }
+    // Toggle adblocker
+    if (key === 'adBlockEnabled') {
+      const { enableBlocking, disableBlocking } = require('../services/AdBlockerService')
+      if (value === true) enableBlocking()
+      else disableBlocking()
+    }
+
+    // Broadcast to all renderers
+    const { webContents } = require('electron')
+    for (const wc of webContents.getAllWebContents()) {
+      try {
+        wc.send('settings:updated', { key, value })
+      } catch {}
+    }
+  })
+
+  ipcMain.handle(IPC.SETTINGS_CLEAR_DATA, async (_e, options: { history: boolean; cache: boolean; cookies: boolean }) => {
+    if (options.history) {
+      clearHistory(db)
+    }
+    if (options.cache) {
+      await session.defaultSession.clearCache()
+    }
+    if (options.cookies) {
+      await session.defaultSession.clearStorageData({ storages: ['cookies'] })
+    }
+  })
+
+  ipcMain.handle(IPC.SETTINGS_SELECT_DOWNLOAD_DIR, async () => {
+    const { dialog } = require('electron')
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openDirectory'],
+      title: 'Select Downloads Folder'
+    })
+    return result.filePaths[0] ?? ''
+  })
+
+  // ── Passwords ─────────────────────────────────────────────────────────────
+  ipcMain.handle(IPC.PASSWORDS_LIST, () => {
+    const rows = db.prepare('SELECT * FROM passwords ORDER BY created_at DESC').all() as any[]
+    return rows.map((r) => ({
+      id: r.id,
+      url: r.url,
+      username: r.username,
+      password: r.password,
+      createdAt: r.created_at
+    }))
+  })
+
+  ipcMain.handle(IPC.PASSWORDS_ADD, (_e, data: { url: string; username: string; password: string }) => {
+    const id = crypto.randomUUID()
+    const now = Date.now()
+    db.prepare(
+      'INSERT INTO passwords (id, url, username, password, created_at) VALUES (?, ?, ?, ?, ?)'
+    ).run(id, data.url, data.username, data.password, now)
+  })
+
+  ipcMain.handle(IPC.PASSWORDS_REMOVE, (_e, id: string) => {
+    db.prepare('DELETE FROM passwords WHERE id = ?').run(id)
+  })
+
+  // ── Extensions ────────────────────────────────────────────────────────────
+  ipcMain.handle(IPC.EXTENSIONS_LIST, () => {
+    const { listExtensions } = require('../services/ExtensionService')
+    return listExtensions()
+  })
+
+  ipcMain.handle(IPC.EXTENSIONS_LOAD_LOCAL, async () => {
+    const { dialog } = require('electron')
+    const { loadLocalExtension } = require('../services/ExtensionService')
+
+    const result = await dialog.showOpenDialog(win, {
+      properties: ['openDirectory'],
+      title: 'Select Unpacked Extension Folder (containing manifest.json)'
+    })
+
+    if (result.filePaths && result.filePaths[0]) {
+      return loadLocalExtension(result.filePaths[0])
+    }
+    return null
+  })
+
+  ipcMain.handle(IPC.EXTENSIONS_UNLOAD, (_e, id: string) => {
+    const { unloadExtension } = require('../services/ExtensionService')
+    unloadExtension(id)
+  })
+
+  ipcMain.handle(IPC.EXTENSIONS_TOGGLE, async (_e, id: string, enabled: boolean) => {
+    const { toggleExtension } = require('../services/ExtensionService')
+    await toggleExtension(id, enabled)
   })
 }

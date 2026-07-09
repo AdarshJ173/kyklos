@@ -4,6 +4,8 @@ import { registerAuraProtocol } from './protocols/aura'
 import { createMainWindow } from './window'
 import { registerIpc } from './ipc/router'
 import { openDb } from './services/db'
+import { initAdBlocker } from './services/AdBlockerService'
+import { initExtensionService } from './services/ExtensionService'
 
 // Must be called before app is ready
 protocol.registerSchemesAsPrivileged([
@@ -19,7 +21,7 @@ protocol.registerSchemesAsPrivileged([
   }
 ])
 
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   electronApp.setAppUserModelId('com.aura.browser')
 
   app.on('browser-window-created', (_, window) => {
@@ -31,6 +33,12 @@ app.whenReady().then(() => {
 
   // Open SQLite database
   const db = openDb()
+
+  // Initialize ad blocker
+  await initAdBlocker(db)
+
+  // Initialize extensions
+  initExtensionService(db)
 
   // Create the main frameless window + view stack
   const { win, tabManager, overlayView, wallpaperView } = createMainWindow()

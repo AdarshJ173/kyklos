@@ -42,11 +42,15 @@ export default function OverlayApp() {
   // Subscribe to wheel open/close
   useEffect(() => {
     const unsubOpen = window.aura.overlay.onWheelOpen((pos) => {
+      window.aura.overlay.setCaptureMode(true)
       setWheelOpen(true, pos)
       setCapture(true)
     })
     const unsubClose = window.aura.overlay.onWheelClose(() => {
-      if (!commandBarOpen) setCapture(false)
+      if (!commandBarOpen) {
+        window.aura.overlay.setCaptureMode(false)
+        setCapture(false)
+      }
       setWheelOpen(false)
     })
     return () => { unsubOpen(); unsubClose() }

@@ -53,7 +53,7 @@ const aura = {
   },
 
   overlay: {
-    setCaptureMode: (capture: boolean) => ipcRenderer.send('overlay:captureMode', capture),
+    setCaptureMode: (capture: boolean) => ipcRenderer.invoke('overlay:captureMode', capture),
     onWheelOpen: (cb: (pos: WheelPosition) => void) => {
       const handler = (_: unknown, pos: WheelPosition) => cb(pos)
       ipcRenderer.on(IPC.WHEEL_OPEN, handler)
@@ -113,7 +113,29 @@ const aura = {
       const handler = (_: unknown, w: string) => cb(w)
       ipcRenderer.on(IPC.SETTINGS_WALLPAPER_CHANGED, handler)
       return () => ipcRenderer.removeListener(IPC.SETTINGS_WALLPAPER_CHANGED, handler)
+    },
+    clearData: (options: { history: boolean; cache: boolean; cookies: boolean }): Promise<void> =>
+      ipcRenderer.invoke(IPC.SETTINGS_CLEAR_DATA, options),
+    selectDownloadDir: (): Promise<string> =>
+      ipcRenderer.invoke(IPC.SETTINGS_SELECT_DOWNLOAD_DIR),
+    onSettingsUpdated: (cb: (data: { key: string; value: any }) => void) => {
+      const handler = (_: unknown, data: { key: string; value: any }) => cb(data)
+      ipcRenderer.on('settings:updated', handler)
+      return () => ipcRenderer.removeListener('settings:updated', handler)
     }
+  },
+
+  passwords: {
+    list: (): Promise<any[]> => ipcRenderer.invoke(IPC.PASSWORDS_LIST),
+    add: (data: any): Promise<void> => ipcRenderer.invoke(IPC.PASSWORDS_ADD, data),
+    remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.PASSWORDS_REMOVE, id)
+  },
+
+  extensions: {
+    list: (): Promise<any[]> => ipcRenderer.invoke(IPC.EXTENSIONS_LIST),
+    loadLocal: (path: string): Promise<any> => ipcRenderer.invoke(IPC.EXTENSIONS_LOAD_LOCAL, path),
+    unload: (id: string): Promise<void> => ipcRenderer.invoke(IPC.EXTENSIONS_UNLOAD, id),
+    toggle: (id: string, enabled: boolean): Promise<void> => ipcRenderer.invoke(IPC.EXTENSIONS_TOGGLE, id, enabled)
   }
 }
 
