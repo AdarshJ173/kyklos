@@ -11,7 +11,8 @@ export class TabManager {
   private activeId: string | null = null
   private chromeView: WebContentsView | null = null
   private overlayView: WebContentsView | null = null
-  private chromeRevealed = false
+  private chromeRevealed = true
+  private overlayCaptured = false
 
   constructor(private readonly win: BaseWindow) {}
 
@@ -25,7 +26,11 @@ export class TabManager {
 
   create(url: string = AURA_URLS.NEWTAB): Tab {
     const tab = new Tab()
-    tab.on('update', () => this.broadcastState())
+    tab.on('update', () => {
+      this.broadcastState()
+      // If this is the active tab, also refresh the chrome bar URL/title/loading
+      if (this.activeId === tab.id) this.broadcastChromeState()
+    })
     this.tabs.set(tab.id, tab)
 
     // Insert tab view below chrome + overlay (just above wallpaper at index 1)
@@ -45,6 +50,12 @@ export class TabManager {
     this.relayout()
     this.broadcastState()
     this.broadcastChromeState()
+  }
+
+  activateByIndex(n: number): void {
+    const ids = [...this.tabs.keys()]
+    const id = ids[n]
+    if (id) this.activate(id)
   }
 
   close(id: string): void {
@@ -125,9 +136,13 @@ export class TabManager {
 
   // ── Chrome bar reveal ──────────────────────────────────────
 
-  setChromeRevealed(revealed: boolean): void {
-    if (this.chromeRevealed === revealed) return
-    this.chromeRevealed = revealed
+  setChromeRevealed(_revealed: boolean): void {
+    // Chrome bar is permanently visible
+  }
+
+  setOverlayCaptured(captured: boolean): void {
+    if (this.overlayCaptured === captured) return
+    this.overlayCaptured = captured
     this.relayout()
   }
 
@@ -149,10 +164,24 @@ export class TabManager {
       }
     }
 
-    // Slide chrome view
+    // Slide chrome view — show full height (url bar + tab strip)
     if (this.chromeView) {
       const chromeY = this.chromeRevealed ? 0 : -CHROME_HEIGHT
       this.chromeView.setBounds({ x: 0, y: chromeY, width: w, height: CHROME_HEIGHT })
+    }
+
+    // Dynamic overlayView bounds and visibility
+    if (this.overlayView) {
+      if (this.overlayCaptured) {
+        this.overlayView.setBounds({ x: 0, y: 0, width: w, height: h })
+        this.overlayView.setVisible(true)
+      } else if (this.chromeRevealed) {
+        this.overlayView.setBounds({ x: 0, y: 0, width: 0, height: 0 })
+        this.overlayView.setVisible(false)
+      } else {
+        this.overlayView.setBounds({ x: 0, y: 0, width: w, height: 6 })
+        this.overlayView.setVisible(true)
+      }
     }
   }
 

@@ -71,7 +71,7 @@ export class OpenRouterClient {
 
   async chat(
     messages: { role: 'user' | 'assistant' | 'system'; content: string }[],
-    model = 'deepseek/deepseek-v4-0324'
+    model = 'deepseek/deepseek-chat'
   ): Promise<string> {
     if (!this.apiKey) throw new Error('OpenRouter API key not set.')
 

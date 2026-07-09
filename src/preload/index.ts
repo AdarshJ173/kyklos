@@ -93,7 +93,9 @@ const aura = {
       faviconUrl?: string
     }): Promise<Bookmark> => ipcRenderer.invoke(IPC.BOOKMARKS_ADD, data),
     remove: (id: string): Promise<void> => ipcRenderer.invoke(IPC.BOOKMARKS_REMOVE, id),
-    list: (): Promise<Bookmark[]> => ipcRenderer.invoke(IPC.BOOKMARKS_LIST)
+    list: (): Promise<Bookmark[]> => ipcRenderer.invoke(IPC.BOOKMARKS_LIST),
+    isBookmarked: (url: string): Promise<boolean> =>
+      ipcRenderer.invoke(IPC.BOOKMARKS_IS_BOOKMARKED, url)
   },
 
   history: {
@@ -106,7 +108,12 @@ const aura = {
     get: (): Promise<Settings & { hasOpenRouterKey: boolean }> =>
       ipcRenderer.invoke(IPC.SETTINGS_GET),
     set: (key: string, value: unknown): Promise<void> =>
-      ipcRenderer.invoke(IPC.SETTINGS_SET, key, value)
+      ipcRenderer.invoke(IPC.SETTINGS_SET, key, value),
+    onWallpaperChanged: (cb: (wallpaper: string) => void) => {
+      const handler = (_: unknown, w: string) => cb(w)
+      ipcRenderer.on(IPC.SETTINGS_WALLPAPER_CHANGED, handler)
+      return () => ipcRenderer.removeListener(IPC.SETTINGS_WALLPAPER_CHANGED, handler)
+    }
   }
 }
 
@@ -116,7 +123,12 @@ declare global {
   }
 }
 
-if (typeof location !== 'undefined' && location.protocol === 'aura:') {
+// Expose on aura:// pages (production) and localhost (Vite dev server)
+const isAuraPage =
+  typeof location !== 'undefined' &&
+  (location.protocol === 'aura:' || location.hostname === 'localhost')
+
+if (isAuraPage) {
   if (process.contextIsolated) {
     try {
       contextBridge.exposeInMainWorld('aura', aura)

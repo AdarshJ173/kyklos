@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Search, Clock, Bookmark, Globe } from 'lucide-react'
+import { Search, Clock, Bookmark, Globe, Zap, Key } from 'lucide-react'
 import { useUiStore } from '../stores/uiStore'
 import { useTabsStore } from '../stores/tabsStore'
 import type { SearchResult } from '../../../shared/models'
@@ -24,10 +24,19 @@ export function CommandBar() {
   const [results, setResults] = useState<SearchResult[]>([])
   const [selectedIdx, setSelectedIdx] = useState(0)
   const [loading, setLoading] = useState(false)
+  const [hasApiKey, setHasApiKey] = useState(true) // optimistic
   const inputRef = useRef<HTMLInputElement>(null)
   const debouncedQuery = useDebounce(query, 120)
 
-  // Reset and focus when opened (deferred to avoid sync setState in effect)
+  // Check API key on open
+  useEffect(() => {
+    if (!open || !window.aura) return
+    window.aura.settings.get().then((s) => {
+      setHasApiKey(s.hasOpenRouterKey)
+    }).catch(() => {})
+  }, [open])
+
+  // Reset and focus when opened
   useEffect(() => {
     if (!open) return
     const t = window.setTimeout(() => {
@@ -41,6 +50,7 @@ export function CommandBar() {
 
   // Search on debounced query
   useEffect(() => {
+    if (!open || !window.aura) return
     let cancelled = false
 
     if (!debouncedQuery.trim()) {
@@ -59,54 +69,58 @@ export function CommandBar() {
             }))
             .slice(0, 8)
         )
-      })
-      return () => {
-        cancelled = true
-      }
+      }).catch(() => {})
+      return () => { cancelled = true }
     }
 
     const t = window.setTimeout(() => {
       setLoading(true)
+      // Fuzzy search first (fast)
       window.aura.search.fuzzy(debouncedQuery).then((r) => {
         if (cancelled) return
         setResults(r)
         setSelectedIdx(0)
-      })
-      window.aura.search
-        .semantic(debouncedQuery)
-        .then((r) => {
-          if (cancelled) return
-          setResults(r)
-          setSelectedIdx(0)
-        })
-        .catch(() => {
-          /* no api key */
-        })
-        .finally(() => {
-          if (!cancelled) setLoading(false)
-        })
+      }).catch(() => {})
+
+      // Semantic search overlays on top if API key present
+      if (hasApiKey) {
+        window.aura.search
+          .semantic(debouncedQuery)
+          .then((r) => {
+            if (cancelled) return
+            setResults(r)
+            setSelectedIdx(0)
+          })
+          .catch(() => { /* no api key — silently ignore */ })
+          .finally(() => {
+            if (!cancelled) setLoading(false)
+          })
+      } else {
+        setLoading(false)
+      }
     }, 0)
 
     return () => {
       cancelled = true
       window.clearTimeout(t)
     }
-  }, [debouncedQuery])
+  }, [debouncedQuery, open, hasApiKey])
 
   const close = useCallback(() => {
     setOpen(false)
-    window.aura.overlay.setCaptureMode(false)
+    if (window.aura) window.aura.overlay.setCaptureMode(false)
   }, [setOpen])
 
   const commit = useCallback(
     (result?: SearchResult) => {
       const target = result ?? results[selectedIdx]
       if (!target) {
-        if (!activeId) return
+        if (!activeId || !window.aura) return
         window.aura.tabs.navigate(activeId, query)
         close()
         return
       }
+      if (!window.aura) return
       if (target.type === 'tab') {
         window.aura.tabs.activate(target.id)
       } else {
@@ -118,10 +132,7 @@ export function CommandBar() {
   )
 
   const onKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === 'Escape') {
-      close()
-      return
-    }
+    if (e.key === 'Escape') { close(); return }
     if (e.key === 'ArrowDown') {
       e.preventDefault()
       setSelectedIdx((i) => Math.min(i + 1, results.length - 1))
@@ -130,13 +141,10 @@ export function CommandBar() {
       e.preventDefault()
       setSelectedIdx((i) => Math.max(i - 1, 0))
     }
-    if (e.key === 'Enter') {
-      e.preventDefault()
-      commit()
-    }
+    if (e.key === 'Enter') { e.preventDefault(); commit() }
     if (e.key === 'Tab') {
       e.preventDefault()
-      window.aura.tabs.create()
+      if (window.aura) window.aura.tabs.create()
       close()
     }
   }
@@ -179,8 +187,21 @@ export function CommandBar() {
                 autoComplete="off"
               />
               {loading && <div className="cmd-spinner" />}
+              {hasApiKey && !loading && (
+                <span className="cmd-ai-badge" title="Semantic AI search active">
+                  <Zap size={10} /> AI
+                </span>
+              )}
               <kbd className="cmd-hint">ESC to close</kbd>
             </div>
+
+            {/* No API key warning */}
+            {!hasApiKey && debouncedQuery && (
+              <div className="cmd-no-key">
+                <Key size={12} />
+                <span>Add an OpenRouter API key in <strong>Settings → AI</strong> to enable semantic search</span>
+              </div>
+            )}
 
             {results.length > 0 && (
               <div className="cmd-results">
@@ -210,8 +231,15 @@ export function CommandBar() {
               </div>
             )}
 
+            {results.length === 0 && debouncedQuery && !loading && (
+              <div className="cmd-empty">
+                <Globe size={20} style={{ opacity: 0.3 }} />
+                <span>Press Enter to search for &ldquo;{debouncedQuery.slice(0, 40)}&rdquo;</span>
+              </div>
+            )}
+
             <div className="cmd-footer">
-              <span className="cmd-footer-hint">↑↓ navigate · Enter open · Tab new tab</span>
+              <span className="cmd-footer-hint">↑↓ navigate · Enter open · Tab new tab · Ctrl+K close</span>
             </div>
           </motion.div>
         </>

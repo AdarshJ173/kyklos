@@ -36,6 +36,8 @@ export const IPC = {
   BOOKMARKS_REMOVE: 'bookmarks:remove',
   BOOKMARKS_LIST: 'bookmarks:list',
 
+  BOOKMARKS_IS_BOOKMARKED: 'bookmarks:isBookmarked',
+
   // History
   HISTORY_SEARCH: 'history:search',
   HISTORY_CLEAR: 'history:clear',
@@ -43,6 +45,7 @@ export const IPC = {
   // Settings
   SETTINGS_GET: 'settings:get',
   SETTINGS_SET: 'settings:set',
+  SETTINGS_WALLPAPER_CHANGED: 'settings:wallpaperChanged', // push: wallpaper string
 
   // Downloads
   DOWNLOADS_LIST: 'downloads:list'

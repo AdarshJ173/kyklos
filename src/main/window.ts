@@ -2,7 +2,7 @@ import { BaseWindow, WebContentsView, screen } from 'electron'
 import { join } from 'node:path'
 import { platform } from 'node:process'
 import { is } from '@electron-toolkit/utils'
-import { AURA_URLS, CHROME_HEIGHT } from '../shared/constants'
+import { AURA_URLS } from '../shared/constants'
 import { TabManager } from './tabs/TabManager'
 import { registerShortcuts } from './shortcuts'
 
@@ -10,6 +10,7 @@ export function createMainWindow(): {
   win: BaseWindow
   tabManager: TabManager
   overlayView: WebContentsView
+  wallpaperView: WebContentsView
 } {
   const { workArea } = screen.getPrimaryDisplay()
 
@@ -24,7 +25,7 @@ export function createMainWindow(): {
     trafficLightPosition: platform === 'darwin' ? { x: 14, y: 16 } : undefined,
     titleBarOverlay:
       platform === 'win32'
-        ? { color: '#00000000', symbolColor: '#E7EAF2', height: CHROME_HEIGHT }
+        ? { color: '#00000000', symbolColor: '#E7EAF2', height: 48 }
         : undefined,
     backgroundColor: '#00000000',
     vibrancy: platform === 'darwin' ? 'under-window' : undefined,
@@ -107,7 +108,6 @@ export function createMainWindow(): {
     const [nw, nh] = win.getContentSize()
     if (nw === 0 || nh === 0) return
     wallpaperView.setBounds({ x: 0, y: 0, width: nw, height: nh })
-    overlayView.setBounds({ x: 0, y: 0, width: nw, height: nh })
     tabManager.relayout()
   }
 
@@ -138,5 +138,5 @@ export function createMainWindow(): {
     tabManager.destroyAll()
   })
 
-  return { win, tabManager, overlayView }
+  return { win, tabManager, overlayView, wallpaperView }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState, useRef, useCallback } from 'react'
 import {
-  ArrowLeft, ArrowRight, RotateCw, X, Shield, BookmarkPlus, MoreHorizontal
+  ArrowLeft, ArrowRight, RotateCw, X, Shield, Bookmark, BookmarkPlus, MoreHorizontal
 } from 'lucide-react'
 import { useUiStore } from '../stores/uiStore'
 import { useTabsStore } from '../stores/tabsStore'
@@ -14,7 +14,11 @@ export default function ChromeApp() {
   const { tabs, activeId } = useTabsStore()
   const [urlInput, setUrlInput] = useState('')
   const [focused, setFocused] = useState(false)
+  const [bookmarked, setBookmarked] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
+
+  const isMac = navigator.userAgent.includes('Macintosh')
+  const isWindows = navigator.userAgent.includes('Windows')
 
   // Sync URL input with navigation state
   useEffect(() => {
@@ -26,10 +30,17 @@ export default function ChromeApp() {
     const unsub = window.aura.chrome.onState((s: ChromeState) => {
       if (!focused) setUrlInput(s.url)
     })
-    return () => {
-      unsub()
-    }
+    return () => { unsub() }
   }, [focused])
+
+  // Check bookmark state whenever URL changes
+  useEffect(() => {
+    if (!chromeState.url || chromeState.url.startsWith('aura:')) {
+      setBookmarked(false)
+      return
+    }
+    window.aura.bookmarks.isBookmarked(chromeState.url).then(setBookmarked).catch(() => {})
+  }, [chromeState.url])
 
   // Focus URL bar on Cmd+L
   useEffect(() => {
@@ -39,9 +50,7 @@ export default function ChromeApp() {
         inputRef.current?.select()
       }, 50)
     })
-    return () => {
-      unsub()
-    }
+    return () => { unsub() }
   }, [])
 
   const navigate = useCallback((url: string) => {
@@ -60,19 +69,36 @@ export default function ChromeApp() {
     }
   }
 
-  const bookmarkCurrent = async () => {
+  const toggleBookmark = async () => {
     if (!chromeState.url || chromeState.url.startsWith('aura:')) return
-    await window.aura.bookmarks.add({
-      url: chromeState.url,
-      title: chromeState.title || chromeState.url,
-    })
+    if (bookmarked) {
+      // Find bookmark id and remove — for now use list to find by URL
+      const list = await window.aura.bookmarks.list()
+      const bm = list.find((b) => b.url === chromeState.url)
+      if (bm) {
+        await window.aura.bookmarks.remove(bm.id)
+        setBookmarked(false)
+      }
+    } else {
+      await window.aura.bookmarks.add({
+        url: chromeState.url,
+        title: chromeState.title || chromeState.url
+      })
+      setBookmarked(true)
+    }
   }
+
+  // Suppress unused tabs warning — tabs is used for count display
+  void tabs
 
   return (
     <div className="chrome-root titlebar-drag">
+      {/* Loading progress bar */}
+      {chromeState.loading && <div className="chrome-progress" />}
+
       <div className="chrome-bar glass">
-        {/* Traffic light area (macOS) */}
-        <div className="traffic-light-spacer no-drag" />
+        {/* Traffic light area (macOS only) */}
+        {isMac && <div className="traffic-light-spacer no-drag" />}
 
         {/* Navigation buttons */}
         <div className="nav-buttons no-drag">
@@ -128,13 +154,16 @@ export default function ChromeApp() {
             spellCheck={false}
             autoComplete="off"
           />
-          {chromeState.loading && <div className="loading-spinner" />}
         </div>
 
         {/* Action buttons */}
         <div className="chrome-actions no-drag">
-          <button className="nav-btn" onClick={bookmarkCurrent} title="Bookmark">
-            <BookmarkPlus size={14} />
+          <button
+            className={`nav-btn bookmark-btn ${bookmarked ? 'bookmarked' : ''}`}
+            onClick={toggleBookmark}
+            title={bookmarked ? 'Remove bookmark' : 'Bookmark this page'}
+          >
+            {bookmarked ? <Bookmark size={14} fill="currentColor" /> : <BookmarkPlus size={14} />}
           </button>
           <button
             className="nav-btn"
@@ -149,10 +178,13 @@ export default function ChromeApp() {
         <button
           className="new-tab-btn no-drag"
           onClick={() => window.aura.tabs.create()}
-          title="New tab"
+          title="New tab (Ctrl+T)"
         >
           +
         </button>
+
+        {/* Windows Caption Buttons spacer */}
+        {isWindows && <div className="window-controls-spacer no-drag" />}
       </div>
 
       {/* Tab strip */}
@@ -160,14 +192,19 @@ export default function ChromeApp() {
         {tabs.map((tab) => (
           <div
             key={tab.id}
-            className={`tab-pill ${tab.id === activeId ? 'active' : ''} ${tab.pinned ? 'pinned' : ''}`}
+            className={`tab-pill ${tab.id === activeId ? 'active' : ''} ${tab.pinned ? 'pinned' : ''} ${tab.loading ? 'loading' : ''}`}
             onClick={() => window.aura.tabs.activate(tab.id)}
           >
-            {tab.faviconUrl && (
+            {tab.loading ? (
+              <div className="tab-spinner" />
+            ) : tab.faviconUrl ? (
               <img src={tab.faviconUrl} className="tab-favicon" alt="" width={12} height={12} />
-            )}
+            ) : null}
             {!tab.pinned && (
               <span className="tab-title truncate">{tab.title || 'New Tab'}</span>
+            )}
+            {tab.muted && !tab.pinned && (
+              <span className="tab-muted-icon" title="Muted">🔇</span>
             )}
             {!tab.pinned && (
               <button

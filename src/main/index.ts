@@ -33,10 +33,10 @@ app.whenReady().then(() => {
   const db = openDb()
 
   // Create the main frameless window + view stack
-  const { win, tabManager, overlayView } = createMainWindow()
+  const { win, tabManager, overlayView, wallpaperView } = createMainWindow()
 
   // Register all IPC handlers
-  registerIpc(win, tabManager, overlayView, db)
+  registerIpc(win, tabManager, overlayView, wallpaperView, db)
 
   app.on('activate', () => {
     createMainWindow()

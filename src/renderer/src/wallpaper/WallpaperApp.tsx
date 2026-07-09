@@ -1,94 +1,130 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useState } from 'react'
 
-const MESH_COLORS = [
-  ['#7AA2FF', '#B47AFF', '#F7C6FF'],
-  ['#FFB347', '#FF6B6B', '#FFCC02'],
-  ['#A8EDEA', '#FED6E3', '#96E6A1'],
-  ['#6C63FF', '#A8FF78', '#78FFD6'],
-  ['#FF6B6B', '#FFE66D', '#FF8E53'],
-  ['#4FACFE', '#00F2FE', '#A18CD1']
-]
+// Wallpaper preset definitions — each has 3 blob colors and background
+const WALLPAPERS: Record<string, {
+  bg: string
+  blobs: [string, string, string]
+}> = {
+  'mesh-1': {
+    bg: '#0B0D12',
+    blobs: ['rgba(122, 162, 255, 0.5)', 'rgba(247, 198, 255, 0.4)', 'rgba(60, 80, 200, 0.35)']
+  },
+  'mesh-2': {
+    bg: '#120A00',
+    blobs: ['rgba(255, 179, 71, 0.5)', 'rgba(255, 204, 2, 0.4)', 'rgba(220, 80, 20, 0.35)']
+  },
+  'mesh-3': {
+    bg: '#001114',
+    blobs: ['rgba(168, 237, 234, 0.5)', 'rgba(254, 214, 227, 0.4)', 'rgba(60, 160, 180, 0.35)']
+  },
+  'mesh-4': {
+    bg: '#07001A',
+    blobs: ['rgba(108, 99, 255, 0.5)', 'rgba(168, 255, 120, 0.4)', 'rgba(200, 100, 255, 0.35)']
+  },
+  'mesh-5': {
+    bg: '#1A0000',
+    blobs: ['rgba(255, 107, 107, 0.5)', 'rgba(255, 230, 109, 0.4)', 'rgba(255, 60, 60, 0.35)']
+  },
+  'mesh-6': {
+    bg: '#000E1A',
+    blobs: ['rgba(79, 172, 254, 0.5)', 'rgba(0, 242, 254, 0.4)', 'rgba(40, 120, 255, 0.35)']
+  }
+}
 
 export default function WallpaperApp() {
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const frameRef = useRef(0)
+  const [preset, setPreset] = useState('mesh-1')
 
+  // Load saved wallpaper from settings on mount
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-
-    const ctx = canvas.getContext('2d')!
-    let w = (canvas.width = window.innerWidth)
-    let h = (canvas.height = window.innerHeight)
-
-    const onResize = () => {
-      w = canvas.width = window.innerWidth
-      h = canvas.height = window.innerHeight
-    }
-    window.addEventListener('resize', onResize)
-
-    // Pick color set (could be driven by settings later)
-    const colors = MESH_COLORS[0]
-
-    // Orbs
-    const orbs = colors.map((color, i) => ({
-      x: ((i + 1) * w) / (colors.length + 1),
-      y: h / 2,
-      vx: (Math.random() - 0.5) * 0.3,
-      vy: (Math.random() - 0.5) * 0.3,
-      r: Math.min(w, h) * 0.55,
-      color
-    }))
-
-    let t = 0
-    const animate = () => {
-      t += 0.003
-
-      // Deep dark background
-      ctx.fillStyle = '#0B0D12'
-      ctx.fillRect(0, 0, w, h)
-
-      // Animate orbs with Lissajous-like drift
-      orbs.forEach((orb, i) => {
-        orb.x = w / 2 + Math.sin(t * 0.7 + i * 2.09) * (w * 0.28)
-        orb.y = h / 2 + Math.cos(t * 0.5 + i * 2.09) * (h * 0.22)
-      })
-
-      // Draw soft radial gradients for each orb
-      ctx.globalCompositeOperation = 'screen'
-      for (const orb of orbs) {
-        const gradient = ctx.createRadialGradient(orb.x, orb.y, 0, orb.x, orb.y, orb.r)
-        gradient.addColorStop(0, orb.color + '22')
-        gradient.addColorStop(0.4, orb.color + '14')
-        gradient.addColorStop(1, orb.color + '00')
-        ctx.fillStyle = gradient
-        ctx.fillRect(0, 0, w, h)
+    if (!window.aura) return
+    window.aura.settings.get().then((s) => {
+      if (s.wallpaper && WALLPAPERS[s.wallpaper as string]) {
+        setPreset(s.wallpaper as string)
       }
-      ctx.globalCompositeOperation = 'source-over'
+    }).catch(() => {})
 
-      // Subtle noise overlay (low-opacity grain)
-      // (skipped for performance — canvas noise is CPU intensive)
-
-      frameRef.current = requestAnimationFrame(animate)
-    }
-
-    frameRef.current = requestAnimationFrame(animate)
-    return () => {
-      cancelAnimationFrame(frameRef.current)
-      window.removeEventListener('resize', onResize)
-    }
+    // Listen for live wallpaper changes from settings
+    const unsub = window.aura.settings.onWallpaperChanged((w) => {
+      if (WALLPAPERS[w]) setPreset(w)
+    })
+    return () => { unsub() }
   }, [])
 
+  const config = WALLPAPERS[preset] ?? WALLPAPERS['mesh-1']
+
   return (
-    <canvas
-      ref={canvasRef}
-      style={{
-        position: 'fixed',
-        inset: 0,
-        width: '100vw',
-        height: '100vh',
-        display: 'block'
-      }}
-    />
+    <div className="wallpaper-root" style={{ background: config.bg }}>
+      <div
+        className="blob blob-1"
+        style={{ background: config.blobs[0] }}
+      />
+      <div
+        className="blob blob-2"
+        style={{ background: config.blobs[1] }}
+      />
+      <div
+        className="blob blob-3"
+        style={{ background: config.blobs[2] }}
+      />
+
+      <style>{`
+        .wallpaper-root {
+          width: 100vw;
+          height: 100vh;
+          overflow: hidden;
+          position: relative;
+        }
+
+        .blob {
+          position: absolute;
+          border-radius: 50%;
+          filter: blur(80px);
+          will-change: transform, border-radius;
+          opacity: 0.85;
+        }
+
+        .blob-1 {
+          width: 55vw;
+          height: 55vw;
+          top: -10%;
+          left: -10%;
+          animation: blob1 18s ease-in-out infinite alternate;
+        }
+        .blob-2 {
+          width: 45vw;
+          height: 45vw;
+          bottom: -8%;
+          right: -8%;
+          animation: blob2 22s ease-in-out infinite alternate;
+        }
+        .blob-3 {
+          width: 35vw;
+          height: 35vw;
+          top: 30%;
+          left: 35%;
+          animation: blob3 26s ease-in-out infinite alternate;
+        }
+
+        @keyframes blob1 {
+          0%   { transform: translate(0, 0)    scale(1);    border-radius: 60% 40% 30% 70% / 60% 30% 70% 40%; }
+          33%  { transform: translate(4%, 6%)  scale(1.05); border-radius: 50% 50% 60% 40% / 40% 60% 40% 60%; }
+          66%  { transform: translate(-3%, 4%) scale(0.95); border-radius: 70% 30% 40% 60% / 50% 70% 30% 50%; }
+          100% { transform: translate(6%, -4%) scale(1.08); border-radius: 40% 60% 70% 30% / 70% 40% 60% 30%; }
+        }
+        @keyframes blob2 {
+          0%   { transform: translate(0, 0)     scale(1);    border-radius: 40% 60% 50% 50% / 50% 40% 60% 50%; }
+          33%  { transform: translate(-5%, -4%) scale(1.06); border-radius: 60% 40% 40% 60% / 60% 50% 50% 40%; }
+          66%  { transform: translate(4%, -6%)  scale(0.94); border-radius: 50% 50% 60% 40% / 40% 60% 40% 60%; }
+          100% { transform: translate(-3%, 5%)  scale(1.04); border-radius: 30% 70% 30% 70% / 60% 40% 60% 40%; }
+        }
+        @keyframes blob3 {
+          0%   { transform: translate(0, 0)    scale(1);    border-radius: 50% 50% 50% 50%; }
+          25%  { transform: translate(-6%, 4%) scale(1.07); border-radius: 60% 40% 70% 30%; }
+          50%  { transform: translate(5%, -3%) scale(0.93); border-radius: 40% 60% 30% 70%; }
+          75%  { transform: translate(-4%, -5%)scale(1.05); border-radius: 70% 30% 60% 40%; }
+          100% { transform: translate(3%, 6%)  scale(0.97); border-radius: 30% 70% 40% 60%; }
+        }
+      `}</style>
+    </div>
   )
 }

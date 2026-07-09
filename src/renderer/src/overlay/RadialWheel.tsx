@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useEffect, useRef } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { useUiStore } from '../stores/uiStore'
 import { useTabsStore } from '../stores/tabsStore'
@@ -59,12 +59,12 @@ function arcMidpoint(cx: number, cy: number, r: number, a0: number, a1: number) 
 // ── Hit test: given cursor relative to SVG center, return indices ──
 function hitTest(
   cursor: { x: number; y: number },
-  svgLeft: number,
-  svgTop: number,
+  anchorX: number,
+  anchorY: number,
   tabCount: number
 ): { innerIdx: number | null; outerIdx: number | null } {
-  const dx = cursor.x - (svgLeft + CX)
-  const dy = cursor.y - (svgTop + CY)
+  const dx = cursor.x - anchorX
+  const dy = cursor.y - anchorY
   const dist = Math.hypot(dx, dy)
 
   if (dist < WHEEL_DEAD_ZONE) return { innerIdx: null, outerIdx: null }
@@ -91,7 +91,9 @@ function hitTest(
 
 export function RadialWheel() {
   const wheelOpen = useUiStore((s) => s.wheelOpen)
-  const wheelPos = useUiStore((s) => s.wheelPos)
+  const setWheelOpen = useUiStore((s) => s.setWheelOpen)
+  const wheelPos = useUiStore((s) => s.wheelPos)   // anchor: where wheel opened
+  const cursorPos = useUiStore((s) => s.cursorPos) // live: current cursor
   const { tabs: allTabs } = useTabsStore()
 
   // Limit to MAX_WHEEL_TABS (pinned first, then MRU)
@@ -104,12 +106,44 @@ export function RadialWheel() {
   const svgLeft = wheelPos.x - CX
   const svgTop = wheelPos.y - CY
 
-  // We need live cursor for hit test — use a ref via window.aura stored position
-  // For rendering, we read from store; actual commit on wheel:close happens in shortcuts.ts
+  // Compute hit test using LIVE cursor vs wheel ANCHOR
   const { innerIdx, outerIdx } = useMemo(
-    () => hitTest({ x: wheelPos.x, y: wheelPos.y }, svgLeft, svgTop, Math.max(tabs.length, 1)),
-    [wheelPos, svgLeft, svgTop, tabs.length]
+    () => hitTest(cursorPos, wheelPos.x, wheelPos.y, Math.max(tabs.length, 1)),
+    [cursorPos, wheelPos, tabs.length]
   )
+
+  // Keep a mutable ref so we can read it in the wheel:close handler
+  const selectionRef = useRef<{ innerIdx: number | null; outerIdx: number | null }>({
+    innerIdx: null,
+    outerIdx: null
+  })
+  selectionRef.current = { innerIdx, outerIdx }
+  const tabsRef = useRef(tabs)
+  tabsRef.current = tabs
+
+  // On wheel:close — commit the selection before closing
+  useEffect(() => {
+    const unsub = window.aura.overlay.onWheelClose(() => {
+      const { innerIdx: iIdx, outerIdx: oIdx } = selectionRef.current
+      const currentTabs = tabsRef.current
+
+      if (iIdx !== null && iIdx < currentTabs.length) {
+        const tab = currentTabs[iIdx]
+        if (oIdx !== null) {
+          // Outer ring: action on the selected tab
+          const actions = ['close', 'pin', 'mute', 'duplicate'] as const
+          window.aura.tabs.action(tab.id, actions[oIdx])
+        } else {
+          // Inner ring only: activate the tab
+          window.aura.tabs.activate(tab.id)
+        }
+      }
+
+      // Close the wheel (state)
+      setWheelOpen(false)
+    })
+    return () => { unsub() }
+  }, [setWheelOpen])
 
   const tabCount = Math.max(tabs.length, 1)
   const step = (Math.PI * 2) / tabCount
@@ -196,7 +230,7 @@ export function RadialWheel() {
                     fontFamily="Inter, sans-serif"
                     style={{ pointerEvents: 'none', userSelect: 'none' }}
                   >
-                    {(tab.title || 'New Tab').slice(0, 14)}
+                    {(tab.title || 'New Tab').slice(0, 12)}…
                   </text>
                 </g>
               )
@@ -261,6 +295,22 @@ export function RadialWheel() {
               stroke="rgba(122,162,255,0.15)"
               strokeWidth={1}
             />
+
+            {/* Active tab name in center */}
+            {innerIdx !== null && innerIdx < tabs.length && (
+              <text
+                x={CX}
+                y={CY}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fill="#E7EAF2"
+                fontSize={10}
+                fontFamily="Inter, sans-serif"
+                style={{ pointerEvents: 'none', userSelect: 'none' }}
+              >
+                {(tabs[innerIdx].title || 'New Tab').slice(0, 16)}
+              </text>
+            )}
           </svg>
         </motion.div>
       )}

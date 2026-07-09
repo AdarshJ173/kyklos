@@ -1,7 +1,9 @@
-import { WebContentsView, session } from 'electron'
+import { WebContentsView, session, Menu, MenuItem } from 'electron'
 import { EventEmitter } from 'node:events'
 import { join } from 'node:path'
 import type { TabModel } from '../../shared/models'
+import { addHistoryEntry } from '../services/HistoryService'
+import { getDb } from '../services/db'
 
 export class Tab extends EventEmitter {
   readonly id: string
@@ -53,6 +55,16 @@ export class Tab extends EventEmitter {
       this.canGoBack = wc.navigationHistory.canGoBack()
       this.canGoForward = wc.navigationHistory.canGoForward()
       this.emit('update')
+
+      // Record history — skip aura:// internal pages
+      if (u && !u.startsWith('aura:') && !u.startsWith('about:')) {
+        try {
+          const db = getDb()
+          addHistoryEntry(db, { url: u, title: this.title, faviconUrl: this.faviconUrl })
+        } catch {
+          // DB not ready or entry duplicate — ignore
+        }
+      }
     })
     wc.on('did-navigate-in-page', (_e, u) => {
       this.url = u
@@ -71,6 +83,70 @@ export class Tab extends EventEmitter {
     wc.on('did-fail-load', () => {
       this.loading = false
       this.emit('update')
+    })
+
+    // Context menu
+    wc.on('context-menu', (_e, params) => {
+      const menu = new Menu()
+
+      if (params.isEditable) {
+        menu.append(new MenuItem({ role: 'cut' }))
+        menu.append(new MenuItem({ role: 'copy' }))
+        menu.append(new MenuItem({ role: 'paste' }))
+        menu.append(new MenuItem({ type: 'separator' }))
+      } else if (params.selectionText) {
+        menu.append(new MenuItem({ role: 'copy' }))
+        menu.append(new MenuItem({
+          label: `Search Google for "${params.selectionText.slice(0, 30)}"`,
+          click: () => {
+            const url = `https://www.google.com/search?q=${encodeURIComponent(params.selectionText)}`
+            this.loadURL(url)
+          }
+        }))
+        menu.append(new MenuItem({ type: 'separator' }))
+      }
+
+      if (params.linkURL) {
+        menu.append(new MenuItem({
+          label: 'Open Link in New Tab',
+          click: () => this.emit('open-link', params.linkURL)
+        }))
+        menu.append(new MenuItem({
+          label: 'Copy Link',
+          click: () => {
+            const { clipboard } = require('electron')
+            clipboard.writeText(params.linkURL)
+          }
+        }))
+        menu.append(new MenuItem({ type: 'separator' }))
+      }
+
+      menu.append(new MenuItem({
+        label: 'Back',
+        enabled: wc.navigationHistory.canGoBack(),
+        click: () => wc.navigationHistory.goBack()
+      }))
+      menu.append(new MenuItem({
+        label: 'Forward',
+        enabled: wc.navigationHistory.canGoForward(),
+        click: () => wc.navigationHistory.goForward()
+      }))
+      menu.append(new MenuItem({
+        label: 'Reload',
+        click: () => wc.reload()
+      }))
+      menu.append(new MenuItem({ type: 'separator' }))
+      menu.append(new MenuItem({
+        label: 'Save Page As…',
+        click: () => wc.downloadURL(this.url)
+      }))
+      menu.append(new MenuItem({ type: 'separator' }))
+      menu.append(new MenuItem({
+        label: 'Inspect Element',
+        click: () => wc.openDevTools({ mode: 'detach' })
+      }))
+
+      menu.popup()
     })
   }
 

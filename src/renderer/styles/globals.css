@@ -37,7 +37,8 @@
   --sp-6: 24px;
 
   /* Chrome height (must match CHROME_HEIGHT constant) */
-  --chrome-height: 48px;
+  --chrome-bar-height: 48px;
+  --chrome-height: 84px; /* url bar (48) + tab strip (36) */
 }
 
 /* Light theme override */
