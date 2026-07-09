@@ -15,6 +15,8 @@ export function createMainWindow(): {
   const { workArea } = screen.getPrimaryDisplay()
 
   const win = new BaseWindow({
+    title: 'kyklos',
+    icon: join(__dirname, '../../resources/icon.png'),
     width: Math.min(1440, workArea.width - 80),
     height: Math.min(900, workArea.height - 80),
     minWidth: 800,

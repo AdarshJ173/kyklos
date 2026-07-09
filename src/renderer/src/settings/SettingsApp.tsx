@@ -5,7 +5,7 @@ import {
   Search, Lock, Download, Globe, CheckCircle, Trash2, Eye, EyeOff, Copy, Plus, X, AlertCircle, Puzzle
 } from 'lucide-react'
 import { useIpcBootstrap } from '../hooks/useIpc'
-import logoUrl from '../assets/logo.svg'
+import logoUrl from '../assets/logo.png'
 import './settings.css'
 
 type Tab = 'get-started' | 'appearance' | 'content' | 'privacy' | 'search' | 'passwords' | 'extensions' | 'downloads' | 'ai' | 'about'
